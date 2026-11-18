@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.errors import api_error
 from app.models import ForumPost, ForumPostVote, User
 from app.schemas.forum import PostOut
+from app.services import notifications
 from app.services.forum import get_post, post_gone
 from app.services.stories import find_visible_story
 
@@ -18,14 +19,28 @@ def set_vote(db: Session, user: User, post_id: int, value: int) -> PostOut:
     post = _votable(db, user, post_id)
 
     # 거의 동시에 두 번 눌려도 중복으로 터지지 않게 DB가 한 번에 처리
-    db.execute(
+    changed = db.scalar(
         insert(ForumPostVote)
         .values(user_id=user.id, post_id=post.id, value=value)
         .on_conflict_do_update(
             index_elements=[ForumPostVote.user_id, ForumPostVote.post_id],
             set_={"value": value},
+            # 같은 표를 다시 누른 것이면 아무 줄도 돌려주지 않음 → 알림이 두 번 가지 않게 (D-104)
+            where=ForumPostVote.value != value,
         )
+        .returning(ForumPostVote.user_id)
     )
+    if changed is not None and value == 1:
+        # 글쓴이에게 "추천을 받았어요" (기본값은 꺼짐 — 원하는 사람만 켬, D-104)
+        # 글 추천은 점수에 들어가지 않으므로 레벨은 보지 않음 (D-100)
+        notifications.notify(
+            db,
+            post.author_id,
+            "post_up",
+            actor_id=user.id,
+            story_id=post.story_id,
+            post_id=post.id,
+        )
     db.commit()
     return get_post(db, post_id, user_id=user.id)
 

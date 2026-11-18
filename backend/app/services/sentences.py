@@ -17,7 +17,7 @@ from app.schemas.sentence import (
     SentenceSort,
     StoryRef,
 )
-from app.services import limits, users
+from app.services import levels, limits, notifications, users
 from app.services.profiles import like_pattern
 from app.services.ranking import rank_score
 from app.timeutil import kst_now
@@ -199,6 +199,19 @@ def add_child(db: Session, user: User, parent_id: int, content: str) -> Sentence
         depth=parent.depth + 1,
     )
     db.add(child)
+    # 번호가 정해져야 알림이 "새로 쓰인 문장"을 가리킬 수 있어 먼저 흘려보냄 (저장은 아래에서 한 번에)
+    db.flush()
+    # 윗 문장을 쓴 사람에게 "누가 이어 썼어요" (D-104). 내 문장에 내가 이어 쓴 것이면 notify가 걸러냄
+    notifications.notify(
+        db,
+        parent.author_id,
+        "sentence_continued",
+        actor_id=user.id,
+        story_id=child.story_id,
+        sentence_id=child.id,
+    )
+    # 문장 하나는 10점 → 이 문장으로 단계가 올랐으면 함께 알림 (D-104)
+    notifications.check_level_up(db, user.id, levels.SENTENCE_POINTS)
     db.commit()
     return get_sentence(db, child.id)
 

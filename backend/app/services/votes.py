@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, aliased
 from app.errors import api_error
 from app.models import Sentence, SentenceVote, User
 from app.schemas.sentence import SentenceOut
+from app.services import levels, notifications
 from app.services.sentences import get_sentence
 
 _root = aliased(Sentence)
@@ -21,14 +22,30 @@ def set_vote(db: Session, user: User, sentence_id: int, value: int) -> SentenceO
 
     # 읽고 나서 넣으면 같은 요청이 거의 동시에 두 번 왔을 때 중복으로 터짐
     # → "없으면 넣고 있으면 값만 바꾸기"를 DB가 한 번에 처리하게 함
-    db.execute(
+    changed = db.scalar(
         insert(SentenceVote)
         .values(user_id=user.id, sentence_id=sentence.id, value=value)
         .on_conflict_do_update(
             index_elements=[SentenceVote.user_id, SentenceVote.sentence_id],
             set_={"value": value},
+            # 같은 표를 다시 누른 것이면 아무 줄도 돌려주지 않음 (바뀐 것이 없으므로)
+            # → 추천 버튼을 두 번 눌러도 알림이 두 번 가지 않는다 (D-104)
+            where=SentenceVote.value != value,
         )
+        .returning(SentenceVote.user_id)
     )
+    if changed is not None and value == 1:
+        # 문장을 쓴 사람에게 "추천을 받았어요" (D-104)
+        notifications.notify(
+            db,
+            sentence.author_id,
+            "sentence_up",
+            actor_id=user.id,
+            story_id=sentence.story_id,
+            sentence_id=sentence.id,
+        )
+        # 추천 하나는 1점 → 이 한 표로 단계가 올랐으면 함께 알림
+        notifications.check_level_up(db, sentence.author_id, levels.UP_POINTS)
     db.commit()
     return get_sentence(db, sentence_id, user_id=user.id)
 

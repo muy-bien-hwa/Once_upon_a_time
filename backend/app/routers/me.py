@@ -1,4 +1,4 @@
-"""내 정보·닉네임·마이페이지 (docs 07 인증·#34·#35, F-06)"""
+"""내 정보·닉네임·마이페이지·알림함 (docs 07 인증·#34·#35, F-06·D-104)"""
 
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -9,6 +9,16 @@ from sqlalchemy.exc import IntegrityError
 from app.deps import CurrentUser, DbSession
 from app.errors import api_error
 from app.models import User
+from app.schemas.notification import (
+    NotificationFilter,
+    NotificationListOut,
+    NotificationReadOut,
+    NotificationSettingOut,
+    NotificationSettingsOut,
+    NotificationSettingUpdate,
+    ReadAllOut,
+    UnreadCountOut,
+)
 from app.schemas.profile import (
     MeSummaryOut,
     ProfileFilter,
@@ -18,6 +28,7 @@ from app.schemas.profile import (
 )
 from app.schemas.user import MeOut, NicknameUpdate
 from app.security import COOKIE_NAME
+from app.services import notifications as notification_service
 from app.services import profiles as profile_service
 from app.services import users as user_service
 
@@ -115,3 +126,56 @@ def my_score_history(
 ) -> ScoreHistoryOut:
     """내 점수가 어디서 왔는지 (D-100) — 문장 쓴 일 10점, 추천 받은 일 1점씩 최신순"""
     return profile_service.score_history(db, user, page, size)
+
+
+@router.get("/notifications")
+def my_notifications(
+    db: DbSession,
+    user: CurrentUser,
+    page: Annotated[int, Query(ge=1)] = 1,
+    size: Annotated[int, Query(ge=1, le=50)] = 20,
+    group: NotificationFilter = "all",
+) -> NotificationListOut:
+    """내 알림함 (D-104) — 최신순, 묶음으로 거를 수 있음
+
+    unread_count는 거르개와 상관없이 **내 전체** 안 읽은 수 (종 옆 숫자와 같아야 하므로)
+    """
+    return notification_service.inbox(db, user, page, size, group)
+
+
+@router.get("/notifications/unread-count")
+def my_unread_count(db: DbSession, user: CurrentUser) -> UnreadCountOut:
+    """종 옆 숫자 (D-104). 모든 화면이 부르므로 세기 한 번만"""
+    return UnreadCountOut(count=notification_service.unread_count(db, user.id))
+
+
+@router.post("/notifications/{notification_id}/read")
+def read_notification(
+    notification_id: int, db: DbSession, user: CurrentUser
+) -> NotificationReadOut:
+    """알림 하나 읽음 표시 (이미 읽은 것도 그냥 성공 / 남의 알림은 404)"""
+    left = notification_service.mark_read(db, user, notification_id)
+    return NotificationReadOut(unread_count=left)
+
+
+@router.post("/notifications/read-all")
+def read_all_notifications(db: DbSession, user: CurrentUser) -> ReadAllOut:
+    """안 읽은 알림을 모두 읽음으로 — 그렇게 바꾼 수를 알려 줌"""
+    return ReadAllOut(count=notification_service.mark_all_read(db, user))
+
+
+@router.get("/notification-settings")
+def my_notification_settings(db: DbSession, user: CurrentUser) -> NotificationSettingsOut:
+    """알림 설정 — 여덟 종류 전부 (고른 적 없는 것은 기본값, D-104)"""
+    return notification_service.settings_of(db, user)
+
+
+@router.put("/notification-settings/{kind}")
+def set_notification_setting(
+    kind: str, data: NotificationSettingUpdate, db: DbSession, user: CurrentUser
+) -> NotificationSettingOut:
+    """알림 한 종류 켜고 끄기 (없는 종류는 404)
+
+    kind를 글자(str)로 받는 까닭: 없는 종류를 422가 아니라 404로 알려 주기 위해 (D-57)
+    """
+    return notification_service.set_setting(db, user, kind, data.enabled)

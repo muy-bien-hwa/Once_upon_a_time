@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.errors import api_error
 from app.models import Sentence, Story, StoryManager, User
 from app.schemas.story import StoryAuthor, StoryAuthorsOut
-from app.services import users
+from app.services import notifications, users
 from app.services.stories import find_visible_story
 
 
@@ -57,11 +57,17 @@ def appoint(db: Session, user: User, story_id: int, target_id: int) -> StoryAuth
     if target_id == story.creator_id:
         raise api_error(409, "ALREADY_CREATOR", "스토리를 시작한 작가는 이미 권한이 있어요")
 
-    db.execute(
+    appointed = db.scalar(
         insert(StoryManager)
         .values(story_id=story.id, user_id=target_id)
         .on_conflict_do_nothing(index_elements=[StoryManager.story_id, StoryManager.user_id])
+        .returning(StoryManager.user_id)
     )
+    if appointed is not None:
+        # 이미 관리자인 사람을 또 임명해도 두 번 알리지 않음 (새로 들어간 줄만 알림, D-104)
+        notifications.notify(
+            db, target_id, "manager_appointed", actor_id=user.id, story_id=story.id
+        )
     db.commit()
     return list_authors(db, story_id, user_id=user.id)
 

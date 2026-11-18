@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, aliased
 from app.errors import api_error
 from app.models import ForumComment, ForumPost, Report, User
 from app.schemas.forum import CommentCreate, CommentOut
-from app.services import levels, limits, standings, users
+from app.services import levels, limits, notifications, standings, users
 from app.services.forum import post_gone
 from app.services.stories import find_visible_story
 
@@ -43,8 +43,30 @@ def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -
         reply_to_user_id=reply_to_user_id,
     )
     db.add(comment)
+    # 번호가 정해져야 알림이 이 댓글을 가리킬 수 있어 먼저 흘려보냄 (저장은 아래에서 한 번에)
+    db.flush()
+    _notify(db, user, post, comment)
     db.commit()
     return get_comment(db, comment.id, user_id=user.id)
+
+
+def _notify(db: Session, user: User, post: ForumPost, comment: ForumComment) -> None:
+    """댓글 알림 (D-104)
+
+    답글이면 **불린 사람에게만** 보낸다 — 글쓴이에게도 같이 보내면 한 번의 답글이
+    알림 두 줄이 된다 (답글은 글쓴이에게 한 말이 아니므로)
+    """
+    kind = "comment_reply" if comment.reply_to_user_id is not None else "post_comment"
+    receiver = comment.reply_to_user_id if comment.reply_to_user_id is not None else post.author_id
+    notifications.notify(
+        db,
+        receiver,
+        kind,
+        actor_id=user.id,
+        story_id=post.story_id,
+        post_id=post.id,
+        comment_id=comment.id,
+    )
 
 
 def get_comment(db: Session, comment_id: int, user_id: int | None = None) -> CommentOut:

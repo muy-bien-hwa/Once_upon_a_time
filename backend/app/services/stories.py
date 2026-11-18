@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, aliased
 from app.errors import api_error
 from app.models import ForumPost, Sentence, Story, StoryRecommendation, User
 from app.schemas.story import StoryCreate, StoryCreateOut, StoryListOut, StoryOut, StorySort
-from app.services import limits, users
+from app.services import levels, limits, notifications, users
 from app.services.sentences import get_sentence
 
 # 스토리의 첫 문장 (스토리당 1개, D-65) → 스토리와 1:1로 붙여서 조회
@@ -119,6 +119,9 @@ def create_story(db: Session, user: User, data: StoryCreate) -> StoryCreateOut:
     db.flush()
     first = Sentence(story_id=story.id, author_id=user.id, content=data.content, depth=0)
     db.add(first)
+    db.flush()
+    # 첫 문장도 문장 하나(10점)라 단계가 오를 수 있음 → 이어 쓰기와 같은 자리에서 확인 (D-104)
+    notifications.check_level_up(db, user.id, levels.SENTENCE_POINTS)
     db.commit()
     return StoryCreateOut(
         story=get_story(db, story.id, user_id=user.id), sentence=get_sentence(db, first.id)
