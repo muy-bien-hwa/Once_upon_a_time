@@ -1,0 +1,40 @@
+import type { NotificationGroup, NotificationKind } from '../api/notifications.ts'
+
+// 알림 문구 한 벌 (6-10) — 목록과 설정 창이 같은 말을 쓰도록 여기 모아 둠
+
+// 갈래 이름 — 목록의 거르개 버튼과 설정 창의 작은 제목에 같이 씀
+export const GROUP_LABELS: Record<NotificationGroup, string> = {
+  sentence: '이어쓰기',
+  up: '추천',
+  forum: '커뮤니티',
+  report: '신고',
+  level: '레벨',
+}
+
+// 거르개 버튼에 늘어놓는 순서 (서버가 설정을 보내는 순서와 같음)
+export const GROUP_ORDER: NotificationGroup[] = ['sentence', 'up', 'forum', 'report', 'level']
+
+// 목록의 한 줄 문구. actor가 true면 앞에 작가 이름이 붙고 text가 그 뒤에 이어짐
+// (단계 오름·신고 처리에는 누가 없으므로 text 한 줄이 문장 전체)
+export const LINES: Record<NotificationKind, { actor: boolean; text: string }> = {
+  sentence_continued: { actor: true, text: '님이 내 문장에 이어 썼어요' },
+  sentence_up: { actor: true, text: '님이 내 문장을 추천했어요' },
+  post_up: { actor: true, text: '님이 내 글을 추천했어요' },
+  post_comment: { actor: true, text: '님이 내 글에 댓글을 달았어요' },
+  comment_reply: { actor: true, text: '님이 내 댓글에 답글을 달았어요' },
+  manager_appointed: { actor: true, text: '님이 나를 스토리 관리자로 지정했어요' },
+  content_folded: { actor: false, text: '신고 처리로 내 글이 가려졌어요' },
+  level_up: { actor: false, text: '단계가 올랐어요' },
+}
+
+// 설정 창의 스위치 이름 — "언제 알려 줄까" 하는 말로 적음 (kind 글자를 그대로 보여 주지 않음)
+export const SETTING_LABELS: Record<NotificationKind, string> = {
+  sentence_continued: '내 문장에 누가 이어 썼을 때',
+  sentence_up: '내 문장이 추천받았을 때',
+  post_up: '내 글이 추천받았을 때',
+  post_comment: '내 글에 댓글이 달렸을 때',
+  comment_reply: '내 댓글에 답글이 달렸을 때',
+  manager_appointed: '스토리 관리자로 지정됐을 때',
+  content_folded: '신고 처리로 내 글이 가려졌을 때',
+  level_up: '단계가 올랐을 때',
+}

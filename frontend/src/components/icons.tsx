@@ -50,6 +50,16 @@ export function ChevronRight({ className }: IconProps) {
   )
 }
 
+// 알림 종 (6-10) — 오른쪽 위 줄에서 알림 목록으로 가는 자리
+export function BellIcon({ className }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M12 3.5c-3 0-5.3 2.3-5.3 5.2 0 3.6-.6 5.5-1.6 6.7-.4.5-.1 1.1.5 1.1h12.8c.6 0 .9-.6.5-1.1-1-1.2-1.6-3.1-1.6-6.7 0-2.9-2.3-5.2-5.3-5.2Z" />
+      <path d="M9.8 19.3a2.4 2.4 0 0 0 4.4 0" />
+    </Stroke>
+  )
+}
+
 // 표는 작게 놓이므로 속을 채운 쪽이 또렷함
 function Solid({ className = 'h-3 w-3', children }: IconProps & { children: ReactNode }) {
   return (

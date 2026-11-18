@@ -14,6 +14,7 @@ import NewPostPage from './pages/NewPostPage.tsx'
 import NewStoryPage from './pages/NewStoryPage.tsx'
 import NicknamePage from './pages/NicknamePage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import NotificationsPage from './pages/NotificationsPage.tsx'
 import ScoreHistoryPage from './pages/ScoreHistoryPage.tsx'
 import SentenceReadPage from './pages/SentenceReadPage.tsx'
 import StoryListPage from './pages/StoryListPage.tsx'
@@ -33,6 +34,8 @@ export default function App() {
         <Route path="/me" element={<MyPage />} />
         <Route path="/me/sentences" element={<MySentencesPage />} />
         <Route path="/me/score" element={<ScoreHistoryPage />} />
+        {/* 알림 목록 — 오른쪽 위 종에서 들어옴 (6-10) */}
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/u/:nickname" element={<AuthorPage />} />
         {/* 단계 사다리 — 로그인하지 않아도 볼 수 있음 */}
         <Route path="/levels" element={<LevelsPage />} />
