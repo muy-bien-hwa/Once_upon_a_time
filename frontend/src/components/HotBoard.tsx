@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react'
 import HotRecord from './HotRecord.tsx'
 import { HotTopSentences, HotTopStories } from './HotTop.tsx'
+import HotTopAuthors from './HotTopAuthors.tsx'
 
 const PANES = [
   { id: 'stories', label: 'Best 스토리' },
   { id: 'sentences', label: 'Best 문장' },
   { id: 'record', label: '지금까지 기록' },
+  { id: 'authors', label: '작가 랭킹' },
 ]
 const INTERVAL = 5_000
 
-// 홈 맨 위 Hot 영역: 창 3개가 5초마다 돌아가며 보임 (D-76)
+// 홈 맨 위 Hot 영역: 창 4개가 5초마다 돌아가며 보임 (D-76, F-15)
 export default function HotBoard() {
   const [index, setIndex] = useState(0)   // 지금 몇번째 창인지?
   const [paused, setPaused] = useState(false)   // 마우스가 올라와 있는지? = paused
@@ -60,6 +62,7 @@ export default function HotBoard() {
         {index === 0 && <HotTopStories />}
         {index === 1 && <HotTopSentences />}
         {index === 2 && <HotRecord />}
+        {index === 3 && <HotTopAuthors />}
       </div>
     </section>
   )

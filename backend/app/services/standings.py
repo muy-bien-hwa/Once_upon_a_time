@@ -1,19 +1,24 @@
-"""레벨 분포·여러 사람의 레벨 (D-100)
+"""레벨 분포·여러 사람의 레벨·작가 랭킹 (D-100, F-15)
 
 /levels 화면은 로그인 없이 누구나 봄 → 단계마다 몇 명인지만 보내고, 누가 몇 단계인지는 보내지 않음.
 한 사람씩 조회하면 사람 수만큼 쿼리가 늘어나므로, 작가별 합계를 SQL에서 두 번에 묶고
 레벨 계산만 파이썬에서 함 (레벨 규칙은 levels.py 한 곳에만 두어야 하므로)
+
+홈의 작가 랭킹(top_authors)도 분포와 **같은** 두 번의 합계를 쓴다 → 세 화면의 레벨이 어긋날 수 없다
 """
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import NamedTuple
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Sentence, SentenceVote, Story, User
 from app.schemas.level import LevelCountOut, LevelDistributionOut
+from app.schemas.stats import TopAuthor, TopAuthors
 from app.services import levels
+from app.services.hot import TOP_LIMIT
 from app.services.profiles import score_where
 
 # 셀 사람: 닉네임이 있고 탈퇴하지 않은 사람 (find_author가 "있는 작가"로 보는 기준과 같음)
@@ -48,6 +53,91 @@ def distribution(db: Session) -> LevelDistributionOut:
             for level in sorted(found)
         ],
         total_writers=sum(found.values()),
+    )
+
+
+class _Writer(NamedTuple):
+    """랭킹을 매기는 데 쓰는 한 사람 분량 (점수·단계는 levels.py가 계산한 그대로)"""
+
+    author_id: int
+    sentence_count: int
+    received_up_count: int
+    score: int
+    level: int
+
+
+def top_authors(db: Session) -> TopAuthors:
+    """홈의 작가 랭킹 — 레벨·받은 추천·쓴 문장 세 기준으로 각각 Top 5 (F-15)
+
+    distribution()과 똑같이 작가별 합계를 두 번에 묶고 정렬만 파이썬에서 함
+    (작가는 백 명 단위라 이 정도를 메모리에서 줄 세우는 편이 세 번 더 묻는 것보다 싸다).
+    닉네임은 Top에 오른 사람(많아도 15명)만 한 번 더 물음 → 작가가 몇 명이든 질의는 세 번
+    """
+    written = _per_author(db, _WRITTEN, *WRITER)
+    received = _per_author(db, _RECEIVED, *WRITER)
+
+    people: list[_Writer] = []
+    # 문장이 하나도 없는 사람은 written에 애초에 없음 = 0단계
+    # (닉네임이 없는 사람·탈퇴한 사람도 _per_author가 건 WRITER 조건에서 이미 빠졌음)
+    for author_id, sentence_count in written.items():
+        ups = received.get(author_id, 0)
+        points = levels.score(sentence_count, ups)
+        level = levels.level_of(points)
+        if level >= 1:
+            people.append(_Writer(author_id, sentence_count, ups, points, level))
+
+    columns = {
+        "by_level": _ranked(people, lambda writer: writer.score),
+        "by_ups": _ranked(people, lambda writer: writer.received_up_count),
+        "by_sentences": _ranked(people, lambda writer: writer.sentence_count),
+    }
+    names = _nicknames(db, {writer.author_id for top in columns.values() for writer in top})
+    return TopAuthors(
+        **{
+            column: [_to_top(writer, names[writer.author_id]) for writer in top]
+            for column, top in columns.items()
+        }
+    )
+
+
+def _ranked(people: list[_Writer], measure: Callable[[_Writer], int]) -> list[_Writer]:
+    """그 칸의 기준으로 높은 순 Top 5
+
+    같은 수인 사람끼리는 점수 → 문장 수 → 사람 번호까지 내려가며 순서를 가른다.
+    사람 번호는 겹치지 않으므로 여기까지 오면 순서가 하나로 정해진다 →
+    이렇게 끝까지 가르지 않으면 똑같은 요청에도 목록이 매번 뒤바뀌어 보인다
+    (SQL은 정렬을 말하지 않은 줄의 순서를 보장하지 않고, 파이썬 사전 순서도 기댈 것이 아니므로)
+    """
+    return sorted(
+        people,
+        key=lambda writer: (
+            -measure(writer),
+            -writer.score,
+            -writer.sentence_count,
+            writer.author_id,
+        ),
+    )[:TOP_LIMIT]
+
+
+def _nicknames(db: Session, author_ids: set[int]) -> dict[int, str]:
+    """Top에 오른 사람들의 닉네임 (한 번에 — 세 칸을 합쳐도 15명을 넘지 않음)"""
+    if not author_ids:
+        # 아직 쓴 사람이 없으면 DB를 한 번 덜 건드림
+        return {}
+    rows = db.execute(select(User.id, User.nickname).where(User.id.in_(author_ids))).all()
+    return dict(rows)
+
+
+def _to_top(writer: _Writer, nickname: str) -> TopAuthor:
+    return TopAuthor(
+        nickname=nickname,
+        score=writer.score,
+        level=writer.level,
+        # 1단계부터만 올라오므로 이름이 None일 수 없음
+        level_name=levels.name_of(writer.level) or "",
+        level_label=levels.label_of(writer.level),
+        sentence_count=writer.sentence_count,
+        received_up_count=writer.received_up_count,
     )
 
 

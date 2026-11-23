@@ -8,6 +8,7 @@ import {
   type HotSentence,
   type HotStory,
 } from '../api/stats.ts'
+import { MEDALS } from '../lib/medals.ts'
 
 const PERIODS = [
   { key: 'day', label: '일간' },
@@ -111,10 +112,8 @@ export function HotTopSentences() {
   )
 }
 
-// 1·2·3등은 금·은·동으로 조금 크게, 4·5등은 작은 숫자만 (PM 결정 2026-10-12)
-const MEDALS = ['text-medal-gold', 'text-medal-silver', 'text-medal-bronze']
-
-function Rank({ rank, className = '' }: { rank: number; className?: string }) {
+// 등수 표시는 작가 랭킹 창도 같은 것을 써야 창이 바뀌어도 모양이 흔들리지 않으므로 내보냄
+export function Rank({ rank, className = '' }: { rank: number; className?: string }) {
   const medal = MEDALS[rank - 1]
   return (
     <span

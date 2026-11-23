@@ -27,6 +27,25 @@ export type HotSentence = {
 // 일간·주간·월간을 한 번에 받음
 export type ByPeriod<T> = { day: T[]; week: T[]; month: T[] }
 
+export type TopAuthor = {
+  nickname: string
+  // 점수 = 쓴 문장 × 10 + 받은 추천 × 1 (레벨 칸이 줄 세우는 수)
+  score: number
+  level: number
+  // 0단계인 사람은 랭킹에 올라오지 않으므로 이름이 비어 오지 않음
+  level_name: string
+  level_label: string
+  sentence_count: number
+  received_up_count: number
+}
+
+// 작가 랭킹 세 칸 — 누적만 셈 (일간·주간으로 나누지 않음, F-15)
+export type TopAuthors = {
+  by_level: TopAuthor[]
+  by_ups: TopAuthor[]
+  by_sentences: TopAuthor[]
+}
+
 export function fetchRecord(signal?: AbortSignal) {
   return apiGet<Record>('/api/stats/record', signal)
 }
@@ -37,4 +56,8 @@ export function fetchTopStories(signal?: AbortSignal) {
 
 export function fetchTopSentences(signal?: AbortSignal) {
   return apiGet<ByPeriod<HotSentence>>('/api/stats/top-sentences', signal)
+}
+
+export function fetchTopAuthors(signal?: AbortSignal) {
+  return apiGet<TopAuthors>('/api/stats/top-authors', signal)
 }
