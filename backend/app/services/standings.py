@@ -19,7 +19,7 @@ from app.schemas.level import LevelCountOut, LevelDistributionOut
 from app.schemas.stats import TopAuthor, TopAuthors
 from app.services import levels
 from app.services.hot import TOP_LIMIT
-from app.services.profiles import score_where
+from app.services.profiles import score_where, visible_where
 
 # 셀 사람: 닉네임이 있고 탈퇴하지 않은 사람 (find_author가 "있는 작가"로 보는 기준과 같음)
 WRITER = (User.nickname.is_not(None), User.deleted_at.is_(None))
@@ -60,8 +60,10 @@ class _Writer(NamedTuple):
     """랭킹을 매기는 데 쓰는 한 사람 분량 (점수·단계는 levels.py가 계산한 그대로)"""
 
     author_id: int
+    # 남에게 보이는 수 — 화면에 적고 줄도 이것으로 세움 (작가 화면의 숫자와 같음)
     sentence_count: int
     received_up_count: int
+    # 점수·단계는 지운 것까지 센 범위에서 나옴 (지워도 안 내려가야 하므로, D-100)
     score: int
     level: int
 
@@ -69,22 +71,36 @@ class _Writer(NamedTuple):
 def top_authors(db: Session) -> TopAuthors:
     """홈의 작가 랭킹 — 레벨·받은 추천·쓴 문장 세 기준으로 각각 Top 5 (F-15)
 
-    distribution()과 똑같이 작가별 합계를 두 번에 묶고 정렬만 파이썬에서 함
-    (작가는 백 명 단위라 이 정도를 메모리에서 줄 세우는 편이 세 번 더 묻는 것보다 싸다).
-    닉네임은 Top에 오른 사람(많아도 15명)만 한 번 더 물음 → 작가가 몇 명이든 질의는 세 번
+    **두 범위를 함께 센다** (PM 결정 2026-11-23)
+    - 점수·단계: 지운 것·접힌 것까지 (score_where) → 지워도 단계가 안 내려감 (D-100)
+    - 화면에 적는 문장 수·추천 수: 남에게 보이는 것만 (visible_where) → 작가 화면·프로필 창의
+      숫자와 글자 그대로 같음. 한 사람의 숫자가 화면마다 다르면 둘 중 하나는 거짓말이 되므로
+
+    정렬만 파이썬에서 함 (작가는 백 명 단위라 메모리에서 줄 세우는 편이 더 묻는 것보다 싸다).
+    닉네임은 Top에 오른 사람(많아도 15명)만 한 번 더 물음 → 작가가 몇 명이든 질의는 다섯 번
     """
     written = _per_author(db, _WRITTEN, *WRITER)
     received = _per_author(db, _RECEIVED, *WRITER)
+    shown_written = _per_author(db, _WRITTEN, *WRITER, span=visible_where())
+    shown_received = _per_author(db, _RECEIVED, *WRITER, span=visible_where())
 
     people: list[_Writer] = []
     # 문장이 하나도 없는 사람은 written에 애초에 없음 = 0단계
     # (닉네임이 없는 사람·탈퇴한 사람도 _per_author가 건 WRITER 조건에서 이미 빠졌음)
     for author_id, sentence_count in written.items():
-        ups = received.get(author_id, 0)
-        points = levels.score(sentence_count, ups)
+        points = levels.score(sentence_count, received.get(author_id, 0))
         level = levels.level_of(points)
         if level >= 1:
-            people.append(_Writer(author_id, sentence_count, ups, points, level))
+            # 쓴 것이 전부 가려진 사람은 보이는 수가 0 — 단계는 있으므로 레벨 칸에는 남는다
+            people.append(
+                _Writer(
+                    author_id,
+                    shown_written.get(author_id, 0),
+                    shown_received.get(author_id, 0),
+                    points,
+                    level,
+                )
+            )
 
     columns = {
         "by_level": _ranked(people, lambda writer: writer.score),
@@ -166,12 +182,16 @@ def levels_of(db: Session, author_ids: Iterable[int]) -> dict[int, dict]:
     }
 
 
-def _per_author(db: Session, query: Select, *conditions) -> dict[int, int]:
-    """작가별 수를 한 번에 — 세는 범위(score_where)는 프로필 화면의 점수와 똑같이"""
+def _per_author(db: Session, query: Select, *conditions, span=None) -> dict[int, int]:
+    """작가별 수를 한 번에
+
+    span을 주지 않으면 점수를 세는 범위(score_where) — 분포·레벨이 쓰는 기본값.
+    랭킹의 "보이는 수" 칸만 visible_where를 넘겨 같은 집계를 한 번 더 돈다
+    """
     rows = db.execute(
         query.join(Story, Sentence.story_id == Story.id)
         .join(User, User.id == Sentence.author_id)
-        .where(*score_where(), *conditions)
+        .where(*(span if span is not None else score_where()), *conditions)
         .group_by(Sentence.author_id)
     ).all()
     return dict(rows)

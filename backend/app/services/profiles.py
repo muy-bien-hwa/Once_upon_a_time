@@ -155,6 +155,16 @@ def score_where(author_id: int | None = None):
     return _where(author_id, MINE)
 
 
+def visible_where(author_id: int | None = None):
+    """남에게 보이는 범위 (score_where의 짝)
+
+    작가 화면이 "쓴 문장·받은 추천"을 세는 범위와 같다 → 이 조건으로 센 수는
+    그 사람 작가 화면의 숫자와 글자 그대로 같다. 홈의 작가 랭킹이 이것을 씀 (F-15, PM 결정 2026-11-23).
+    점수·레벨은 여기가 아니라 score_where로 센다 — 지워도 레벨은 안 내려가야 하므로 (D-100)
+    """
+    return _where(author_id, PUBLIC)
+
+
 def _where(author_id: int | None, statuses: tuple[str, ...], q: str | None = None):
     conditions = [
         Sentence.status.in_(statuses),

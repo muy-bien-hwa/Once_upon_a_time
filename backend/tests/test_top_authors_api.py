@@ -125,16 +125,52 @@ def test_each_row_carries_both_numbers_and_the_score(client, board):
     assert found["중간이"]["score"] == 32
 
 
-def test_the_level_here_is_the_level_on_the_author_page(client, board):
-    """랭킹의 레벨과 작가 화면의 레벨이 다르면, 둘 중 하나는 거짓말이 된다"""
+SAME_AS_AUTHOR_PAGE = (
+    "score",
+    "level",
+    "level_name",
+    "level_label",
+    "sentence_count",
+    "received_up_count",
+)
+
+
+def test_every_number_here_matches_the_author_page(client, board):
+    """랭킹의 숫자와 작가 화면의 숫자가 다르면, 둘 중 하나는 거짓말이 된다 (PM 결정 2026-11-23)"""
     shown = ranking(client)["by_level"]
     assert len(shown) == 3
 
     for author in shown:
         page = client.get(f"/api/users/{quote(author['nickname'])}").json()
-        assert [author[key] for key in ("score", "level", "level_name", "level_label")] == [
-            page[key] for key in ("score", "level", "level_name", "level_label")
+        assert [author[key] for key in SAME_AS_AUTHOR_PAGE] == [
+            page[key] for key in SAME_AS_AUTHOR_PAGE
         ]
+
+
+def test_deleting_a_sentence_lowers_the_count_but_not_the_level(client, db_conn, board):
+    """두 범위를 함께 세는 이유가 여기 다 들어 있다
+
+    - 적히는 문장 수는 줄어든다 → 작가 화면이 말하는 수와 같아야 하므로
+    - 점수·단계는 그대로다 → 지웠다고 단계가 내려가면 안 되므로 (D-100)
+    """
+    who = board["person"]("지운이")
+    board["write"](who, 4)
+    before = {row["nickname"]: row for row in ranking(client)["by_level"]}["지운이"]
+
+    first_sentence = db_conn.execute(
+        text("SELECT id FROM sentences WHERE author_id = :who ORDER BY id LIMIT 1"),
+        {"who": who},
+    ).scalar_one()
+    db_conn.execute(
+        text("UPDATE sentences SET status = 'deleted' WHERE id = :id"), {"id": first_sentence}
+    )
+
+    after = {row["nickname"]: row for row in ranking(client)["by_level"]}["지운이"]
+    page = client.get(f"/api/users/{quote('지운이')}").json()
+
+    assert after["sentence_count"] == before["sentence_count"] - 1
+    assert (after["score"], after["level"]) == (before["score"], before["level"])
+    assert [after[key] for key in SAME_AS_AUTHOR_PAGE] == [page[key] for key in SAME_AS_AUTHOR_PAGE]
 
 
 def test_writers_without_a_level_or_a_name_are_left_out(client, db_conn, board):
