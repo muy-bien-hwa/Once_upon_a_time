@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { fetchChildren, fetchPath, type SentenceSort } from '../api/sentences.ts'
 import { fetchStory } from '../api/stories.ts'
@@ -12,10 +12,21 @@ import SentenceChoices from '../components/SentenceChoices.tsx'
 import StoryPages from '../components/StoryPages.tsx'
 import StoryHeader, { type StoryTab } from '../components/StoryHeader.tsx'
 
+// 미니맵은 가지를 그리는 라이브러리(React Flow)를 쓰므로 무거움 (F-16, PM 결정 2026-11-26)
+// → 미니맵 탭을 열지 않은 사람은 내려받지 않도록 따로 떼어 둠 (lazy + Suspense)
+//   원래 묶음이 이미 500kB를 넘겨 경고가 나므로, 모두에게 더 무거워지게 하면 안 됨
+const StoryMap = lazy(() => import('../components/StoryMap.tsx'))
+
+// 미니맵 칸 높이: 넓은 화면에서는 화면의 3분의 2쯤, 폰에서는 조금 낮게
+// (폰은 위쪽 제목·탭·정보 칸이 차지하는 몫이 커서, 더 높이면 왼쪽 아래 확대 단추가 화면 밖으로 밀림)
+// 가로로는 절대 넘치지 않게(w-full + overflow-hidden) → 페이지가 옆으로 밀리지 않음
+const MAP_PANE =
+  'h-[clamp(20rem,60vh,46rem)] w-full overflow-hidden rounded-lg bg-white shadow-paper ring-1 ring-stone-200/60 md:h-[clamp(20rem,68vh,46rem)]'
+
 // ④ 골라 읽기 = 공유 주소 (/s/문장번호)
 // 한 틀 · 두 칸 · 세 탭 (2026-11-26)
 // - 왼쪽은 언제나 이야기 책(#6), 오른쪽만 탭에 따라 바뀜
-//   이야기 = 다음에 고를 문장들(#7) / 커뮤니티 = 글 목록 / 미니맵 = 아직 준비 중
+//   이야기 = 다음에 고를 문장들(#7) / 커뮤니티 = 글 목록 / 미니맵 = 가지 지도(F-16)
 // - 탭은 문장 주소의 ?tab= → 탭을 옮겨도 읽던 문장을 잃지 않고, 주소 하나로 공유됨
 // 문장을 고를 때마다 주소가 바뀜 → 뒤로 가기 = 한 문장 전, 지금 주소 = 공유 주소 (D-59·D-62)
 export default function SentenceReadPage() {
@@ -180,9 +191,21 @@ export default function SentenceReadPage() {
                     {tab === 'forum' ? (
                       <ForumPanel storyId={pathQuery.data.story.id} from={validId ? id : undefined} />
                     ) : (
-                      // 미니맵은 다음 차례에 만듦 — 지금은 자리만 (2026-11-26)
-                      <div className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
-                        <p>미니맵은 아직 그리는 중이에요.</p>
+                      // 미니맵 — 칸 높이는 여기서 정하고, 지도는 그 칸을 가득 채움 (F-16)
+                      <div className={MAP_PANE}>
+                        <Suspense
+                          fallback={
+                            <div
+                              className="h-full w-full animate-pulse bg-stone-200/70"
+                              aria-label="불러오는 중"
+                            />
+                          }
+                        >
+                          <StoryMap
+                            storyId={pathQuery.data.story.id}
+                            currentId={validId ? id : undefined}
+                          />
+                        </Suspense>
                       </div>
                     )}
                   </>

@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from './client.ts'
-import type { Sentence } from './sentences.ts'
+import type { Sentence, SentenceStatus } from './sentences.ts'
 
 // 백엔드 app/schemas/story.py와 같은 모양
 export type StorySort = 'latest' | 'oldest' | 'recommended' | 'deepest' | 'shallowest'
@@ -72,6 +72,31 @@ export type QuoteCandidateList = {
 export function searchSentences(storyId: number, q: string, page: number, signal?: AbortSignal) {
   const params = new URLSearchParams({ q, page: String(page) })
   return apiGet<QuoteCandidateList>(`/api/stories/${storyId}/sentences?${params}`, signal)
+}
+
+// 미니맵이 쓰는 스토리 전체 가지 모양 (F-16) — 로그인 없이 볼 수 있음
+// 스토리를 열 때 한 번만 받고, 그 뒤 확대·끌기는 받아 둔 것으로 처리함
+export type StoryMapNode = {
+  id: number
+  // 첫 문장만 null (지도의 뿌리)
+  parent_id: number | null
+  depth: number
+  status: SentenceStatus
+  // 앞 20자 / 접힘·삭제된 문장은 null (본문을 내보내지 않음, D-63·D-69)
+  preview: string | null
+  // 추천만 센 수 (비추천은 빼지 않음) → 많이 추천받은 가지를 조금 굵게 그릴 때 씀
+  up_count: number
+}
+
+// 깊이 오름차순 → 같은 깊이는 번호 오름차순 = 부모가 항상 자식보다 먼저 옴
+// → 한 번만 훑으면 가지 모양을 세울 수 있음 (정렬·재귀가 필요 없음)
+export type StoryMap = {
+  items: StoryMapNode[]
+  total: number
+}
+
+export function fetchStoryMap(storyId: number, signal?: AbortSignal) {
+  return apiGet<StoryMap>(`/api/stories/${storyId}/map`, signal)
 }
 
 // 추천 누르기 / 다시 누르면 취소 (F-13). 둘 다 바뀐 스토리를 돌려줌
