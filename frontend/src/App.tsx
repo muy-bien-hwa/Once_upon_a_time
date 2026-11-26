@@ -4,7 +4,7 @@ import { OPERATION } from './content/operation.ts'
 import { PRIVACY } from './content/privacy.ts'
 import { TERMS } from './content/terms.ts'
 import AuthorPage from './pages/AuthorPage.tsx'
-import ForumPage from './pages/ForumPage.tsx'
+import ForumRedirectPage from './pages/ForumRedirectPage.tsx'
 import LegalPage from './pages/LegalPage.tsx'
 import LevelsPage from './pages/LevelsPage.tsx'
 import ForumPostPage from './pages/ForumPostPage.tsx'
@@ -27,7 +27,8 @@ export default function App() {
         <Route path="/" element={<StoryListPage />} />
         <Route path="/stories/new" element={<NewStoryPage />} />
         <Route path="/s/:sentenceId" element={<SentenceReadPage />} />
-        <Route path="/stories/:storyId/forum" element={<ForumPage />} />
+        {/* 커뮤니티는 읽기 화면의 한 칸이 됨 → 옛 주소는 그 탭으로 보냄 (2026-11-26) */}
+        <Route path="/stories/:storyId/forum" element={<ForumRedirectPage />} />
         <Route path="/stories/:storyId/forum/new" element={<NewPostPage />} />
         <Route path="/forum/posts/:postId" element={<ForumPostPage />} />
         <Route path="/nickname" element={<NicknamePage />} />

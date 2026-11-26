@@ -60,6 +60,32 @@ export function BellIcon({ className }: IconProps) {
   )
 }
 
+// 넓게 보기 (2026-11-26) — 왼쪽 이야기 책을 접고 오른쪽 칸을 화면 끝까지 넓힘
+// 두 벽 사이에서 화살표가 바깥으로 벌어지는 모양
+// 작게 놓이므로 두 화살표 사이를 넉넉히 띄움 — 붙으면 마름모 한 덩어리로 보임
+export function WideIcon({ className }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M3 5.5v13" />
+      <path d="M21 5.5v13" />
+      <path d="m9.5 8.5-3 3.5 3 3.5" />
+      <path d="m14.5 8.5 3 3.5-3 3.5" />
+    </Stroke>
+  )
+}
+
+// 다시 두 칸으로 — 같은 벽 사이로 화살표가 가운데로 모이는 모양
+export function NarrowIcon({ className }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M3 5.5v13" />
+      <path d="M21 5.5v13" />
+      <path d="m6.5 8.5 3 3.5-3 3.5" />
+      <path d="m17.5 8.5-3 3.5 3 3.5" />
+    </Stroke>
+  )
+}
+
 // 표는 작게 놓이므로 속을 채운 쪽이 또렷함
 function Solid({ className = 'h-3 w-3', children }: IconProps & { children: ReactNode }) {
   return (

@@ -3,15 +3,25 @@ import type { Story } from '../api/stories.ts'
 import AccountBar from './AccountBar.tsx'
 import ShareButton from './ShareButton.tsx'
 
+// 읽기 화면의 세 칸 (2026-11-26) — 한 틀 안에서 오른쪽 칸만 바뀜
+export type StoryTab = 'story' | 'forum' | 'map'
+
 type Props = {
   title: string
   story?: Story
-  // 지금 보고 있는 탭 (D-75·D-91)
-  tab?: 'read' | 'forum'
+  // 지금 보고 있는 탭 (D-75·D-91·2026-11-26)
+  tab?: StoryTab
+  // 탭 주소에 넣을 문장 번호 — 탭을 옮겨도 읽던 자리를 잃지 않게 (2026-11-26)
+  // 없으면 스토리의 첫 문장으로
+  sentenceId?: number
 }
 
-// 읽기·커뮤니티 공통 맨 위: 스토리 제목 + 탭 + 스토리 정보 칸
-export default function StoryHeader({ title, story, tab = 'read' }: Props) {
+// 읽기 화면 맨 위: 스토리 제목 + 탭 + 스토리 정보 칸
+export default function StoryHeader({ title, story, tab = 'story', sentenceId }: Props) {
+  // 탭은 문장 주소에 붙는 질문표(?tab=)로 정함 → 어느 탭에서든 같은 문장을 보고 있음
+  const base = sentenceId ?? story?.first_sentence_id
+  const link = (query: string) => (base === undefined ? undefined : `/s/${base}${query}`)
+
   return (
     <header>
       <div className="flex items-center justify-between gap-3">
@@ -26,11 +36,14 @@ export default function StoryHeader({ title, story, tab = 'read' }: Props) {
       </div>
 
       <nav className="mt-4 flex gap-1 border-b border-stone-200">
-        <Tab to={story && `/s/${story.first_sentence_id}`} active={tab === 'read'}>
-          읽기
+        <Tab to={link('')} active={tab === 'story'}>
+          이야기
         </Tab>
-        <Tab to={story && `/stories/${story.id}/forum`} active={tab === 'forum'}>
+        <Tab to={link('?tab=forum')} active={tab === 'forum'}>
           커뮤니티{story && story.post_count > 0 && <> {story.post_count}</>}
+        </Tab>
+        <Tab to={link('?tab=map')} active={tab === 'map'}>
+          미니맵
         </Tab>
       </nav>
 

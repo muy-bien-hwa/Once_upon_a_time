@@ -1,17 +1,22 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { fetchChildren, fetchPath, type SentenceSort } from '../api/sentences.ts'
 import { fetchStory } from '../api/stories.ts'
 import DeleteSentenceButton from '../components/DeleteSentenceButton.tsx'
+import ForumPanel from '../components/ForumPanel.tsx'
+import { NarrowIcon, WideIcon } from '../components/icons.tsx'
 import Notice from '../components/Notice.tsx'
 import ReportButton from '../components/ReportButton.tsx'
 import SentenceChoices from '../components/SentenceChoices.tsx'
 import StoryPages from '../components/StoryPages.tsx'
-import StoryHeader from '../components/StoryHeader.tsx'
+import StoryHeader, { type StoryTab } from '../components/StoryHeader.tsx'
 
 // ④ 골라 읽기 = 공유 주소 (/s/문장번호)
-// 왼쪽 = 여기까지 온 길(#6) / 가운데 = 다음에 고를 문장들(#7)
+// 한 틀 · 두 칸 · 세 탭 (2026-11-26)
+// - 왼쪽은 언제나 이야기 책(#6), 오른쪽만 탭에 따라 바뀜
+//   이야기 = 다음에 고를 문장들(#7) / 커뮤니티 = 글 목록 / 미니맵 = 아직 준비 중
+// - 탭은 문장 주소의 ?tab= → 탭을 옮겨도 읽던 문장을 잃지 않고, 주소 하나로 공유됨
 // 문장을 고를 때마다 주소가 바뀜 → 뒤로 가기 = 한 문장 전, 지금 주소 = 공유 주소 (D-59·D-62)
 export default function SentenceReadPage() {
   const { sentenceId } = useParams()
@@ -19,7 +24,24 @@ export default function SentenceReadPage() {
   const validId = Number.isInteger(id) && id > 0
   // 정렬은 주소에 넣지 않음 → 공유 주소는 깔끔하게, 문장을 옮겨 다니는 동안에는 유지
   const [sort, setSort] = useState<SentenceSort>('score')
+  const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+
+  // 모르는 값(/s/3?tab=xxx)은 이야기 탭으로 — 주소를 잘못 받아도 화면은 멀쩡하게
+  const tabParam = searchParams.get('tab')
+  const tab: StoryTab = tabParam === 'forum' || tabParam === 'map' ? tabParam : 'story'
+  // 넓게 보기(&wide=1) = 왼쪽 이야기 책을 접고 오른쪽 칸만 (2026-11-26)
+  // 이야기 탭에는 없음 — 접을 왼쪽이 그 탭의 반쪽이기 때문
+  const wide = tab !== 'story' && searchParams.get('wide') === '1'
+
+  function toggleWide() {
+    // 다른 값(tab·sort·page)은 그대로 두고 wide만 켜고 끔
+    const params = new URLSearchParams(searchParams)
+    if (wide) params.delete('wide')
+    else params.set('wide', '1')
+    // 다시 들어와도 그대로 보이도록 주소에 남기되, 보기 방식일 뿐이라 뒤로 가기에는 쌓지 않음
+    setSearchParams(params, { replace: true })
+  }
 
   const pathQuery = useQuery({
     queryKey: ['path', id],
@@ -48,7 +70,12 @@ export default function SentenceReadPage() {
   return (
     <main className="min-h-screen bg-paper px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-6xl">
-        <StoryHeader title={pathQuery.data?.story.title ?? ''} story={storyQuery.data} />
+        <StoryHeader
+          title={pathQuery.data?.story.title ?? ''}
+          story={storyQuery.data}
+          tab={tab}
+          sentenceId={validId ? id : undefined}
+        />
 
         <div className="mt-6">
           {!validId ? (
@@ -67,11 +94,17 @@ export default function SentenceReadPage() {
             </Notice>
           ) : (
             // 두 칸 사이 간격을 넓혀 책의 접힌 자국(.book-gutter)이 놓일 자리를 만듦
-            <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10">
+            <div
+              className={`grid gap-6 md:gap-10 ${
+                wide ? '' : 'md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
+              }`}
+            >
+              {/* 왼쪽 = 이야기 책. 폰에서는 고른 칸만 보여 줌 → 이야기 탭에서만 나옴 (2026-11-26) */}
+              {/* 넓게 보기를 켜면 넓은 화면에서도 접힘 */}
               <section
                 className={`book-gutter transition-opacity ${
                   pathQuery.isPlaceholderData ? 'opacity-70' : ''
-                }`}
+                } ${wide ? 'hidden' : tab === 'story' ? '' : 'hidden md:block'}`}
               >
                 <div className="mb-3 flex items-center gap-2">
                   <h2 className="text-sm font-medium text-stone-500">
@@ -101,27 +134,58 @@ export default function SentenceReadPage() {
                 <StoryPages items={pathQuery.data.items} />
               </section>
 
-              <section>
-                {childrenQuery.isPending ? (
-                  <Skeleton />
-                ) : childrenQuery.isError ? (
-                  <Notice message={childrenQuery.error.message}>
-                    <button
-                      type="button"
-                      onClick={() => childrenQuery.refetch()}
-                      className="underline"
-                    >
-                      다시 시도
-                    </button>
-                  </Notice>
+              {/* 오른쪽 = 고른 탭의 칸 (2026-11-26) */}
+              <section className="min-w-0">
+                {tab === 'story' ? (
+                  childrenQuery.isPending ? (
+                    <Skeleton />
+                  ) : childrenQuery.isError ? (
+                    <Notice message={childrenQuery.error.message}>
+                      <button
+                        type="button"
+                        onClick={() => childrenQuery.refetch()}
+                        className="underline"
+                      >
+                        다시 시도
+                      </button>
+                    </Notice>
+                  ) : (
+                    <SentenceChoices
+                      parent={current!}
+                      items={childrenQuery.data.items}
+                      sort={sort}
+                      onSortChange={setSort}
+                      dim={childrenQuery.isPlaceholderData}
+                    />
+                  )
                 ) : (
-                  <SentenceChoices
-                    parent={current!}
-                    items={childrenQuery.data.items}
-                    sort={sort}
-                    onSortChange={setSort}
-                    dim={childrenQuery.isPlaceholderData}
-                  />
+                  <>
+                    {/* 왼쪽 칸의 '지금까지 이야기'와 짝이 되는 칸 이름 + 넓게 보기 */}
+                    <div className="mb-3 flex items-center gap-2">
+                      <h2 className="text-sm font-medium text-stone-500">
+                        {tab === 'forum' ? '커뮤니티' : '미니맵'}
+                      </h2>
+                      {/* 폰에서는 왼쪽 칸이 애초에 안 보이므로 숨김 (브라우저 전체 화면과는 다름) */}
+                      <button
+                        type="button"
+                        onClick={toggleWide}
+                        aria-pressed={wide}
+                        title={wide ? '두 칸으로 보기' : '넓게 보기'}
+                        className="btn btn-tag btn-sm ml-auto hidden md:inline-flex"
+                      >
+                        {wide ? <NarrowIcon /> : <WideIcon />}
+                        <span className="sr-only">{wide ? '두 칸으로 보기' : '넓게 보기'}</span>
+                      </button>
+                    </div>
+                    {tab === 'forum' ? (
+                      <ForumPanel storyId={pathQuery.data.story.id} />
+                    ) : (
+                      // 미니맵은 다음 차례에 만듦 — 지금은 자리만 (2026-11-26)
+                      <div className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
+                        <p>미니맵은 아직 그리는 중이에요.</p>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
             </div>
