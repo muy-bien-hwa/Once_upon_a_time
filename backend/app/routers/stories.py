@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.deps import CurrentAuthor, CurrentUser, DbSession, OptionalUser
-from app.schemas.sentence import QuoteCandidateListOut
+from app.schemas.sentence import QuoteCandidateListOut, StoryMapOut
 from app.schemas.story import (
     StoryAuthorsOut,
     StoryCreate,
@@ -56,6 +56,13 @@ def search_sentences(
     """그 스토리 안에서 문장 찾기 — 커뮤니티 글쓰기에서 인용할 문장을 고를 때 (#38, D-102)"""
     story_service.find_visible_story(db, story_id)
     return sentence_service.search_for_quote(db, story_id, q, page)
+
+
+@router.get("/{story_id}/map")
+def get_story_map(story_id: int, db: DbSession) -> StoryMapOut:
+    """스토리 지도 (F-16) — 가지 모양 전체를 한 번에, 로그인 없이 누구나"""
+    story_service.find_visible_story(db, story_id)  # 없거나 숨겨진 스토리면 404
+    return sentence_service.build_story_map(db, story_id)
 
 
 @router.put("/{story_id}/recommendation")

@@ -62,6 +62,29 @@ class PathOut(BaseModel):
     items: list[SentenceOut]
 
 
+class StoryMapNode(BaseModel):
+    """스토리 지도에 찍히는 점 하나 (F-16)
+
+    지도는 가지 모양만 그리므로 읽기 화면(SentenceOut)보다 훨씬 가볍게 — 꼭 필요한 것만 담음
+    """
+
+    id: int
+    # 첫 문장만 null (지도의 뿌리)
+    parent_id: int | None
+    depth: int
+    # 접힘·삭제는 지도에서 다르게 그려야 해서 상태를 함께 보냄 (D-63·D-69)
+    status: Literal["active", "folded", "deleted"]
+    # 말풍선·꼬리표에 쓰는 앞부분 / 접힘·삭제된 문장은 null (본문을 내보내지 않음)
+    preview: str | None
+    # 많이 추천받은 가지를 굵게 그리려고 — 추천만 셈 (비추천은 빼지 않음)
+    up_count: int
+
+
+class StoryMapOut(BaseModel):
+    items: list[StoryMapNode]
+    total: int
+
+
 class QuoteCandidate(BaseModel):
     """커뮤니티 글쓰기에서 인용할 문장을 찾을 때 보여 주는 한 줄 (#38, D-102)"""
 

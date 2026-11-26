@@ -15,6 +15,8 @@ from app.schemas.sentence import (
     QuoteCandidateListOut,
     SentenceOut,
     SentenceSort,
+    StoryMapNode,
+    StoryMapOut,
     StoryRef,
 )
 from app.services import levels, limits, notifications, users
@@ -167,6 +169,56 @@ def get_path(db: Session, sentence_id: int) -> PathOut:
         raise _not_found()
     story = db.get(Story, items[0].story_id)
     return PathOut(story=StoryRef(id=story.id, title=story.title), items=items)
+
+
+# 지도 꼬리표에 쓰는 미리보기 길이 (F-16)
+MAP_PREVIEW_LENGTH = 20
+
+
+def build_story_map(db: Session, story_id: int) -> StoryMapOut:
+    """스토리 한 편의 가지 모양 전체 (F-16)
+
+    지도 화면은 스토리를 열 때 이것을 한 번만 받고, 그 뒤 확대·끌기는 받아 둔 것으로 처리함
+    → 한 줄이 짧아(번호 셋 + 20자 미리보기) 문장 몇백 개짜리 스토리도 수십 KB 수준
+
+    질의는 스토리 크기와 상관없이 두 번뿐: 스토리 확인(라우터) + 문장 전체 1번.
+    문장이 depth를 들고 있어 재귀로 훑을 필요가 없고(docs 05: 트리는 story_id 하나로 통째 조회),
+    부모·자식 관계는 아래에서 파이썬으로 한 번 훑으며 맞춤
+    """
+    rows = db.execute(
+        select(
+            Sentence.id,
+            Sentence.parent_id,
+            Sentence.depth,
+            Sentence.status,
+            Sentence.content,
+            _up_count,
+        )
+        .where(Sentence.story_id == story_id)
+        # 부모가 자식보다 먼저 나오도록 깊이 순 → 아래 한 번의 훑기로 숨김 가지를 잘라낼 수 있음
+        .order_by(Sentence.depth, Sentence.id)
+    )
+
+    kept: set[int] = set()
+    items: list[StoryMapNode] = []
+    for sentence_id, parent_id, depth, status, content, up_count in rows:
+        # 숨김(removed)은 아예 없는 문장이고, 그 아래 매달린 가지도 통째로 뺌
+        # → 읽기 화면에서 길이 끊기는 모양(get_path)과 같게, 부모 없는 점이 지도에 떠 있지 않게
+        if status == "removed" or (parent_id is not None and parent_id not in kept):
+            continue
+        kept.add(sentence_id)
+        items.append(
+            StoryMapNode(
+                id=sentence_id,
+                parent_id=parent_id,
+                depth=depth,
+                status=status,
+                # 삭제·접힌 문장은 본문을 내보내지 않음 (D-63·D-69) → 지도도 다른 화면과 같은 규칙
+                preview=None if status in ("deleted", "folded") else content[:MAP_PREVIEW_LENGTH],
+                up_count=up_count,
+            )
+        )
+    return StoryMapOut(items=items, total=len(items))
 
 
 def list_children(
