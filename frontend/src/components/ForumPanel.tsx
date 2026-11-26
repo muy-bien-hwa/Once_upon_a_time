@@ -16,7 +16,7 @@ const SIZE = 20
 // 스토리별 커뮤니티 글 목록 (F-17·D-91)
 // 읽기 화면의 오른쪽 칸으로 들어감 (2026-11-26) → 맨 위 제목·탭은 여기서 그리지 않음
 // 주소에 정렬·페이지를 담아 공유·뒤로 가기가 그대로 되게 함
-export default function ForumPanel({ storyId }: { storyId: number }) {
+export default function ForumPanel({ storyId, from }: { storyId: number; from?: number }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [authorsOpen, setAuthorsOpen] = useState(false)
   const sort: PostSort = searchParams.get('sort') === 'hot' ? 'hot' : 'new'
@@ -95,7 +95,7 @@ export default function ForumPanel({ storyId }: { storyId: number }) {
             <ul className={`space-y-3 ${postsQuery.isPlaceholderData ? 'opacity-70' : ''}`}>
               {postsQuery.data.items.map((post) => (
                 <li key={post.id}>
-                  <PostCard post={post} />
+                  <PostCard post={post} from={from} />
                 </li>
               ))}
             </ul>

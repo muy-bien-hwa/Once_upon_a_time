@@ -8,7 +8,9 @@ import PostVote from './PostVote.tsx'
 
 // 커뮤니티 글 목록의 한 줄 (D-42·D-91)
 // 왼쪽 표 칸 · 가운데 제목과 인용 · 아래 작성자와 댓글 수
-export default function PostCard({ post }: { post: PostSummary }) {
+// from = 이 목록을 띄운 문장 번호. 글을 열었다 돌아올 때 읽던 자리로 보내려고 링크에 실어 둠
+// (글 화면은 스토리 번호만 알아서, 없으면 스토리 첫 문장으로 돌아가 버림)
+export default function PostCard({ post, from }: { post: PostSummary; from?: number }) {
   return (
     <article className="relative flex gap-4 rounded-lg bg-white p-4 shadow-paper ring-1 ring-stone-200/60 transition hover:shadow-paper-lift has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand-600 sm:p-5">
       {/* 접힌 글에는 투표할 수 없음 (D-82) → 점수만 흐리게 */}
@@ -31,7 +33,7 @@ export default function PostCard({ post }: { post: PostSummary }) {
           )}
           {/* 줄 전체를 누를 수 있게 링크 영역을 넓힘 */}
           <Link
-            to={`/forum/posts/${post.id}`}
+            to={`/forum/posts/${post.id}${from ? `?from=${from}` : ''}`}
             className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
           >
             {post.title ?? '신고 처리된 글입니다.'}

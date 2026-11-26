@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { deletePost, fetchComments, fetchPost } from '../api/forum.ts'
 import AccountBar from '../components/AccountBar.tsx'
 import AuthorLink from '../components/AuthorLink.tsx'
@@ -16,6 +16,14 @@ import ReportButton from '../components/ReportButton.tsx'
 import { useMe } from '../lib/useMe.ts'
 import { formatDate, formatTimeAgo } from '../lib/time.ts'
 
+// 뒤로 갈 곳 — 목록에서 온 사람은 읽던 문장으로, 아니면 스토리 커뮤니티로 (2026-11-26)
+// 글 화면은 스토리 번호만 알아서, from이 없으면 첫 문장으로 돌아가 자리를 잃는다
+function backTo(post: { story_id: number } | undefined, from: string | null) {
+  const sentenceId = Number(from)
+  if (sentenceId > 0) return `/s/${sentenceId}?tab=forum`
+  return post ? `/stories/${post.story_id}/forum` : '/'
+}
+
 // 커뮤니티 글 하나 + 댓글 (F-17·D-91)
 export default function ForumPostPage() {
   const { postId } = useParams()
@@ -23,6 +31,7 @@ export default function ForumPostPage() {
   const validId = Number.isInteger(id) && id > 0
   const [confirming, setConfirming] = useState(false)
   const { data: me } = useMe()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -58,7 +67,7 @@ export default function ForumPostPage() {
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center justify-between gap-3">
           <Link
-            to={post ? `/stories/${post.story_id}/forum` : '/'}
+            to={backTo(post, searchParams.get('from'))}
             className="btn btn-nav"
           >
             커뮤니티

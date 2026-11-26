@@ -178,7 +178,7 @@ export default function SentenceReadPage() {
                       </button>
                     </div>
                     {tab === 'forum' ? (
-                      <ForumPanel storyId={pathQuery.data.story.id} />
+                      <ForumPanel storyId={pathQuery.data.story.id} from={validId ? id : undefined} />
                     ) : (
                       // 미니맵은 다음 차례에 만듦 — 지금은 자리만 (2026-11-26)
                       <div className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
