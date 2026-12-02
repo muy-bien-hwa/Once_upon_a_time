@@ -19,7 +19,7 @@ const SORTS: { value: StorySort; label: string }[] = [
 const SIZES = [20, 50]
 const DEFAULT_QUERY: StoryListQuery = { sort: 'latest', page: 1, size: 20 }
 
-// ① 스토리 목록 (첫 화면) — 정렬·페이지·개수는 주소(?sort=&page=&size=)에 담음
+// ① 이야기(스토리) 목록 (첫 화면) — 정렬·페이지·개수는 주소(?sort=&page=&size=)에 담음
 // → 새로고침·뒤로 가기·주소 공유 때도 같은 목록이 보임
 export default function StoryListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -76,13 +76,13 @@ export default function StoryListPage() {
             to="/stories/new"
             className="btn btn-fold btn-lg btn-primary"
           >
-            새 스토리
+            새 이야기
           </Link>
         </div>
 
         {/* 좁은 화면에서 넘치지 않게 줄바꿈 허용 (1열·2열 선택은 휴대폰에선 항상 1열이라 숨김) */}
         <div className="mt-8 flex flex-wrap items-center gap-2">
-          <p className="mr-auto text-sm text-stone-500">{data ? `스토리 ${data.total}개` : ''}</p>
+          <p className="mr-auto text-sm text-stone-500">{data ? `이야기 ${data.total}개` : ''}</p>
           <select
             aria-label="정렬"
             value={query.sort}
@@ -149,13 +149,13 @@ export default function StoryListPage() {
               </button>
             </Notice>
           ) : data.total === 0 ? (
-            <Notice message="아직 스토리가 없어요.">
+            <Notice message="아직 이야기가 없어요.">
               <Link to="/stories/new" className="underline">
-                첫 스토리 열기
+                첫 이야기 열기
               </Link>
             </Notice>
           ) : data.items.length === 0 ? (
-            <Notice message="이 페이지에는 스토리가 없어요.">
+            <Notice message="이 페이지에는 이야기가 없어요.">
               <button type="button" onClick={() => changeQuery({ page: 1 })} className="underline">
                 첫 페이지로
               </button>

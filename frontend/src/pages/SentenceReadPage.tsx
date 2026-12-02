@@ -12,12 +12,12 @@ import SentenceChoices from '../components/SentenceChoices.tsx'
 import StoryPages from '../components/StoryPages.tsx'
 import StoryHeader, { type StoryTab } from '../components/StoryHeader.tsx'
 
-// 미니맵은 가지를 그리는 라이브러리(React Flow)를 쓰므로 무거움 (F-16, PM 결정 2026-11-26)
-// → 미니맵 탭을 열지 않은 사람은 내려받지 않도록 따로 떼어 둠 (lazy + Suspense)
+// 작은지도(미니맵)는 가지를 그리는 라이브러리(React Flow)를 쓰므로 무거움 (F-16, PM 결정 2026-11-26)
+// → 작은지도 탭을 열지 않은 사람은 내려받지 않도록 따로 떼어 둠 (lazy + Suspense)
 //   원래 묶음이 이미 500kB를 넘겨 경고가 나므로, 모두에게 더 무거워지게 하면 안 됨
 const StoryMap = lazy(() => import('../components/StoryMap.tsx'))
 
-// 미니맵 칸 높이: 넓은 화면에서는 화면의 3분의 2쯤, 폰에서는 조금 낮게
+// 작은지도 칸 높이: 넓은 화면에서는 화면의 3분의 2쯤, 폰에서는 조금 낮게
 // (폰은 위쪽 제목·탭·정보 칸이 차지하는 몫이 커서, 더 높이면 왼쪽 아래 확대 단추가 화면 밖으로 밀림)
 // 가로로는 절대 넘치지 않게(w-full + overflow-hidden) → 페이지가 옆으로 밀리지 않음
 const MAP_PANE =
@@ -26,7 +26,7 @@ const MAP_PANE =
 // ④ 골라 읽기 = 공유 주소 (/s/문장번호)
 // 한 틀 · 두 칸 · 세 탭 (2026-11-26)
 // - 왼쪽은 언제나 이야기 책(#6), 오른쪽만 탭에 따라 바뀜
-//   이야기 = 다음에 고를 문장들(#7) / 커뮤니티 = 글 목록 / 미니맵 = 가지 지도(F-16)
+//   이야기 = 다음에 고를 문장들(#7) / 커뮤니티 = 글 목록 / 작은지도 = 가지 지도(F-16)
 // - 탭은 문장 주소의 ?tab= → 탭을 옮겨도 읽던 문장을 잃지 않고, 주소 하나로 공유됨
 // 문장을 고를 때마다 주소가 바뀜 → 뒤로 가기 = 한 문장 전, 지금 주소 = 공유 주소 (D-59·D-62)
 export default function SentenceReadPage() {
@@ -61,7 +61,7 @@ export default function SentenceReadPage() {
     // 다음 문장으로 넘어가는 동안 이전 이야기를 그대로 두어 화면이 깜빡이지 않게
     placeholderData: keepPreviousData,
   })
-  // 제목 아래 정보 칸에 쓸 스토리 정보 (시작한 작가·작가 수·최장 문장 수·추천 수)
+  // 제목 아래 정보 칸에 쓸 이야기(스토리) 정보 (시작한 작가·작가 수·최장 문장 수·추천 수)
   const storyId = pathQuery.data?.story.id
   const storyQuery = useQuery({
     queryKey: ['story', storyId],
@@ -92,7 +92,7 @@ export default function SentenceReadPage() {
           {!validId ? (
             <Notice message="없거나 사라진 문장이에요">
               <Link to="/" className="underline">
-                스토리 목록으로
+                이야기 목록으로
               </Link>
             </Notice>
           ) : pathQuery.isPending ? (
@@ -100,7 +100,7 @@ export default function SentenceReadPage() {
           ) : pathQuery.isError ? (
             <Notice message={pathQuery.error.message}>
               <Link to="/" className="underline">
-                스토리 목록으로
+                이야기 목록으로
               </Link>
             </Notice>
           ) : (
@@ -174,7 +174,7 @@ export default function SentenceReadPage() {
                     {/* 왼쪽 칸의 '지금까지 이야기'와 짝이 되는 칸 이름 + 넓게 보기 */}
                     <div className="mb-3 flex items-center gap-2">
                       <h2 className="text-sm font-medium text-stone-500">
-                        {tab === 'forum' ? '커뮤니티' : '미니맵'}
+                        {tab === 'forum' ? '커뮤니티' : '작은지도'}
                       </h2>
                       {/* 폰에서는 왼쪽 칸이 애초에 안 보이므로 숨김 (브라우저 전체 화면과는 다름) */}
                       <button
@@ -191,7 +191,7 @@ export default function SentenceReadPage() {
                     {tab === 'forum' ? (
                       <ForumPanel storyId={pathQuery.data.story.id} from={validId ? id : undefined} />
                     ) : (
-                      // 미니맵 — 칸 높이는 여기서 정하고, 지도는 그 칸을 가득 채움 (F-16)
+                      // 작은지도 — 칸 높이는 여기서 정하고, 지도는 그 칸을 가득 채움 (F-16)
                       <div className={MAP_PANE}>
                         <Suspense
                           fallback={

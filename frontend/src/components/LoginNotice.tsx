@@ -9,7 +9,7 @@ export default function LoginNotice({
   what = '이어 쓰려면',
 }: {
   me: Me | null | undefined
-  // 무엇을 하려다 막혔는지 (예: '이어 쓰려면', '스토리를 열려면')
+  // 무엇을 하려다 막혔는지 (예: '이어 쓰려면', '이야기를 열려면')
   what?: string
 }) {
   if (me === undefined) return null

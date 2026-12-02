@@ -121,7 +121,7 @@ def readable_post(db: Session, post_id: int) -> ForumPost:
     post = db.get(ForumPost, post_id)
     if post is None or post.status == "removed":
         raise post_gone(db, post_id)
-    # 스토리째 숨겨졌으면 그 안의 댓글도 보이지 않음 (글 조회와 같은 기준)
+    # 이야기(스토리)째 숨겨졌으면 그 안의 댓글도 보이지 않음 (글 조회와 같은 기준)
     find_visible_story(db, post.story_id)
     return post
 

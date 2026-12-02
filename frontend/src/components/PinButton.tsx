@@ -4,7 +4,7 @@ import { pinPost, unpinPost, type Post } from '../api/forum.ts'
 import ConfirmDialog from './ConfirmDialog.tsx'
 
 // 글 고정·해제 (D-91)
-// 스토리를 시작한 작가와 관리자에게만 보임 (서버가 can_pin으로 알려 줌)
+// 이야기(스토리)를 시작한 작가와 관리자에게만 보임 (서버가 can_pin으로 알려 줌)
 export default function PinButton({ post }: { post: Post }) {
   const [confirming, setConfirming] = useState(false)
   const queryClient = useQueryClient()
@@ -46,7 +46,7 @@ export default function PinButton({ post }: { post: Post }) {
         <p className="text-stone-600">
           {pinned
             ? '목록 맨 위에서 내려오고, 보통 글처럼 정렬됩니다.'
-            : '커뮤니티 목록 맨 위에 올라갑니다. 고정은 스토리당 2개까지예요.'}
+            : '커뮤니티 목록 맨 위에 올라갑니다. 고정은 이야기당 2개까지예요.'}
         </p>
       </ConfirmDialog>
 

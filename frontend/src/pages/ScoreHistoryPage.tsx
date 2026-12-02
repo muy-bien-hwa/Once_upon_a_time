@@ -128,7 +128,7 @@ function ScoreRow({ event }: { event: ScoreEvent }) {
       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 pl-7 text-xs text-stone-500">
         <span>{event.kind === 'sentence' ? '문장을 썼어요' : '추천을 받았어요'}</span>
         <span aria-hidden>·</span>
-        {/* 스토리로 가는 길은 문장 주소뿐 — 가려진 문장은 갈 곳이 없어 글자만 둠 */}
+        {/* 이야기(스토리)로 가는 길은 문장 주소뿐 — 가려진 문장은 갈 곳이 없어 글자만 둠 */}
         {hidden ? (
           <span className="max-w-[12rem] truncate">{event.story_title}</span>
         ) : (

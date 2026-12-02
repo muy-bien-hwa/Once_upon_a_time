@@ -12,7 +12,7 @@ export type StoryAuthor = {
 
 export type StoryAuthors = {
   items: StoryAuthor[]
-  // 내가 권한을 주고 거둘 수 있는지 (스토리를 시작한 작가만)
+  // 내가 권한을 주고 거둘 수 있는지 (이야기(스토리)를 시작한 작가만)
   can_appoint: boolean
   // 내가 글을 고정할 수 있는지 (창시자 + 관리자)
   can_pin: boolean

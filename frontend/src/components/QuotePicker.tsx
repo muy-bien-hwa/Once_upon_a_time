@@ -11,7 +11,7 @@ type Props = {
 }
 
 // 커뮤니티 글쓰기에서 인용할 문장 고르기 (D-102)
-// 낱말을 치면 그 스토리의 문장을 찾아 주고, 하나를 누르면 인용으로 붙음 / 인용은 안 해도 됨
+// 낱말을 치면 그 이야기(스토리)의 문장을 찾아 주고, 하나를 누르면 인용으로 붙음 / 인용은 안 해도 됨
 export default function QuotePicker({ storyId, value, onChange }: Props) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -151,7 +151,7 @@ export default function QuotePicker({ storyId, value, onChange }: Props) {
         <p className="mt-3 text-sm text-stone-400">
           {settled
             ? '그 낱말이 들어간 문장이 없어요.'
-            : '이 스토리의 문장 가운데 하나를 골라 인용할 수 있어요.'}
+            : '이 이야기의 문장 가운데 하나를 골라 인용할 수 있어요.'}
         </p>
       )}
     </div>

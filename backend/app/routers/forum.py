@@ -1,7 +1,7 @@
 """포럼 API 주소 (docs 07 포럼, F-17)
 
-글 목록·쓰기는 스토리 밑(`/api/stories/{id}/forum/posts`),
-글 하나는 스토리와 상관없이 번호로(`/api/forum/posts/{id}`)
+글 목록·쓰기는 이야기(스토리) 밑(`/api/stories/{id}/forum/posts`),
+글 하나는 이야기와 상관없이 번호로(`/api/forum/posts/{id}`)
 """
 
 from typing import Annotated
@@ -37,7 +37,7 @@ def list_posts(
     page: Annotated[int, Query(ge=1)] = 1,
     size: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> PostListOut:
-    """스토리의 글 목록 (고정글 먼저, 그다음 new·hot)"""
+    """이야기의 글 목록 (고정글 먼저, 그다음 new·hot)"""
     return forum_service.list_posts(
         db, story_id, sort, page, size, user_id=user.id if user else None
     )
@@ -98,7 +98,7 @@ def clear_vote(post_id: int, db: DbSession, user: CurrentUser) -> PostOut:
 
 @router.put("/api/forum/posts/{post_id}/pin")
 def pin_post(post_id: int, db: DbSession, user: CurrentUser) -> PostOut:
-    """글 고정 (스토리를 시작한 작가·관리자만, D-91)"""
+    """글 고정 (이야기를 시작한 작가·관리자만, D-91)"""
     return forum_service.pin_post(db, user, post_id)
 
 

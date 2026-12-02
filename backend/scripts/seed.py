@@ -34,7 +34,7 @@ def add_sentence(
     status: str = "active",
     hours_ago: int = 0,
 ) -> Sentence:
-    """parent가 없으면 첫 문장 → add_story에서만 사용 (스토리당 1개, D-65)"""
+    """parent가 없으면 첫 문장 → add_story에서만 사용 (이야기(스토리)당 1개, D-65)"""
     sentence = Sentence(
         story_id=story.id,
         parent_id=parent.id if parent else None,
@@ -50,7 +50,7 @@ def add_sentence(
 
 
 def add_story(db: Session, creator: User, title: str, content: str, hours_ago: int) -> Sentence:
-    """스토리 = 제목 + 첫 문장 1개 (D-65). 첫 문장을 돌려줌"""
+    """이야기 = 제목 + 첫 문장 1개 (D-65). 첫 문장을 돌려줌"""
     story = Story(title=title, creator_id=creator.id, created_at=_hours_ago(hours_ago))
     db.add(story)
     db.flush()
@@ -58,7 +58,7 @@ def add_story(db: Session, creator: User, title: str, content: str, hours_ago: i
 
 
 def add_sample_stories(db: Session, dev: User, writer: User) -> None:
-    # 스토리 1: 갈래, 접힌 문장, 삭제된 문장(아래에 이어진 문장 있음)을 모두 포함
+    # 이야기 1: 갈래, 접힌 문장, 삭제된 문장(아래에 이어진 문장 있음)을 모두 포함
     root = add_story(
         db, dev, "말하는 고양이", "옛날 옛적에 산골 마을에 말하는 고양이가 살았다.", 72
     )
@@ -81,12 +81,12 @@ def add_sample_stories(db: Session, dev: User, writer: User) -> None:
     )
     add_sentence(db, cat, writer, "그 뒤로 아무도 그 이야기를 꺼내지 않았다.", gone, hours_ago=10)
 
-    # 스토리 2: 짧은 한 줄기
+    # 이야기 2: 짧은 한 줄기
     first = add_story(db, writer, "비 오는 날의 편지", "편지는 늘 비 오는 날에만 도착했다.", 12)
     letter = db.get(Story, first.story_id)
     add_sentence(db, letter, dev, "오늘도 우체통이 젖어 있었다.", first, hours_ago=2)
 
-    # 스토리 3: 첫 문장만 있음 → 막다른 문장 화면 예시
+    # 이야기 3: 첫 문장만 있음 → 막다른 문장 화면 예시
     add_story(db, writer, "바다 끝 등대지기", "옛날 옛적에 바다 끝에 등대지기가 살았다.", 24)
 
 
@@ -94,18 +94,18 @@ MANY_COUNT = 45
 
 
 def add_many_stories(db: Session, dev: User, writer: User) -> bool:
-    """목록 페이지 확인용 (--many). "테스트 스토리 01"이 이미 있으면 넣지 않고 False"""
-    if db.scalar(select(Story.id).where(Story.title == "테스트 스토리 01")):
+    """목록 페이지 확인용 (--many). "테스트 이야기 01"이 이미 있으면 넣지 않고 False"""
+    if db.scalar(select(Story.id).where(Story.title == "테스트 이야기 01")):
         return False
 
     for i in range(1, MANY_COUNT + 1):
         creator, other = (dev, writer) if i % 2 else (writer, dev)
         # 7시간 간격 → 최근 것은 "n시간 전", 오래된 것은 날짜로 보임
         hours = i * 7
-        title = f"테스트 스토리 {i:02d}"
+        title = f"테스트 이야기 {i:02d}"
         sentence = add_story(db, creator, title, f"목록 확인용 {i}번째 첫 문장이다.", hours)
         story = db.get(Story, sentence.story_id)
-        # 깊이·작가 수가 스토리마다 다르도록 0~3문장을 이어 붙임
+        # 깊이·작가 수가 이야기마다 다르도록 0~3문장을 이어 붙임
         for depth in range(i % 4):
             author = other if depth % 2 == 0 else creator
             content = f"{depth + 1}번째로 이어진 문장이다."
@@ -118,7 +118,7 @@ def add_many_stories(db: Session, dev: User, writer: User) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description="개발용 샘플 데이터 넣기")
     parser.add_argument(
-        "--many", action="store_true", help=f"목록 페이지 확인용 테스트 스토리 {MANY_COUNT}개 추가"
+        "--many", action="store_true", help=f"목록 페이지 확인용 테스트 이야기 {MANY_COUNT}개 추가"
     )
     args = parser.parse_args()
 
@@ -128,15 +128,15 @@ def main() -> None:
 
         if db.scalar(select(func.count()).select_from(Story)) == 0:
             add_sample_stories(db, dev, writer)
-            print("샘플 스토리 3개를 넣었어요.")
+            print("샘플 이야기 3개를 넣었어요.")
         else:
-            print("스토리가 이미 있어서 샘플은 건너뛰었어요.")
+            print("이야기가 이미 있어서 샘플은 건너뛰었어요.")
 
         if args.many:
             if add_many_stories(db, dev, writer):
-                print(f"테스트 스토리 {MANY_COUNT}개를 넣었어요.")
+                print(f"테스트 이야기 {MANY_COUNT}개를 넣었어요.")
             else:
-                print("테스트 스토리가 이미 있어서 건너뛰었어요.")
+                print("테스트 이야기가 이미 있어서 건너뛰었어요.")
 
         db.commit()
         # 가짜 로그인은 없앴으므로(6-1), 화면에서 내 것으로 보려면 구글로 로그인해야 함

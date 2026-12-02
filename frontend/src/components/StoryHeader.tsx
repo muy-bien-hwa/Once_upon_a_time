@@ -12,11 +12,11 @@ type Props = {
   // 지금 보고 있는 탭 (D-75·D-91·2026-11-26)
   tab?: StoryTab
   // 탭 주소에 넣을 문장 번호 — 탭을 옮겨도 읽던 자리를 잃지 않게 (2026-11-26)
-  // 없으면 스토리의 첫 문장으로
+  // 없으면 이야기(스토리)의 첫 문장으로
   sentenceId?: number
 }
 
-// 읽기 화면 맨 위: 스토리 제목 + 탭 + 스토리 정보 칸
+// 읽기 화면 맨 위: 이야기 제목 + 탭 + 이야기 정보 칸
 export default function StoryHeader({ title, story, tab = 'story', sentenceId }: Props) {
   // 탭은 문장 주소에 붙는 질문표(?tab=)로 정함 → 어느 탭에서든 같은 문장을 보고 있음
   const base = sentenceId ?? story?.first_sentence_id
@@ -43,7 +43,7 @@ export default function StoryHeader({ title, story, tab = 'story', sentenceId }:
           커뮤니티{story && story.post_count > 0 && <> {story.post_count}</>}
         </Tab>
         <Tab to={link('?tab=map')} active={tab === 'map'}>
-          미니맵
+          작은지도
         </Tab>
       </nav>
 
@@ -74,7 +74,7 @@ function Tab({
       </span>
     )
   }
-  // 스토리 정보를 아직 못 받았으면 누를 수 없음 (어디로 갈지 모름)
+  // 이야기 정보를 아직 못 받았으면 누를 수 없음 (어디로 갈지 모름)
   if (!to) return <span className={`${style} text-stone-400`}>{children}</span>
   return (
     <Link to={to} className={`${style} text-stone-500 hover:text-stone-800`}>

@@ -20,7 +20,7 @@ export default function SentenceInput({ parent }: { parent: Sentence }) {
   const write = useMutation({
     mutationFn: (content: string) => createChild(parent.id, content),
     onSuccess: (created) => {
-      // 이 문장의 이어진 문장 목록과 스토리 목록(작가 수·최장 문장 수)을 다시 받아오게 함
+      // 이 문장의 이어진 문장 목록과 이야기(스토리) 목록(작가 수·최장 문장 수)을 다시 받아오게 함
       queryClient.invalidateQueries({ queryKey: ['children', parent.id] })
       queryClient.invalidateQueries({ queryKey: ['stories'] })
       // 제목 아래 정보 칸의 작가 수·최장 문장 수, 홈 Hot의 기록도 바뀜

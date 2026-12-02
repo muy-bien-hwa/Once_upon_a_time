@@ -168,7 +168,7 @@ def visible_where(author_id: int | None = None):
 def _where(author_id: int | None, statuses: tuple[str, ...], q: str | None = None):
     conditions = [
         Sentence.status.in_(statuses),
-        # 스토리째 숨겨졌으면(첫 문장이 removed) 그 안의 문장도 없는 것으로 봄 (docs 05)
+        # 이야기(스토리)째 숨겨졌으면(첫 문장이 removed) 그 안의 문장도 없는 것으로 봄 (docs 05)
         select(_root.id)
         .where(_root.story_id == Story.id, _root.parent_id.is_(None), _root.status != "removed")
         .exists(),

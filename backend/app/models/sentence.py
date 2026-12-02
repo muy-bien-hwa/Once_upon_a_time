@@ -32,7 +32,7 @@ class Sentence(
         Index("ix_sentences_parent_id", "parent_id"),  # 인덱스 만들기
         Index("ix_sentences_story_id_depth", "story_id", "depth"),
         Index("ix_sentences_author_id_story_id_created_at", "author_id", "story_id", "created_at"),
-        Index(  # 스토리당 첫 문장(parent_id가 빈 문장)은 1개만 (D-65)
+        Index(  # 이야기(스토리)당 첫 문장(parent_id가 빈 문장)은 1개만 (D-65)
             "uq_sentences_one_root_per_story",
             "story_id",
             unique=True,

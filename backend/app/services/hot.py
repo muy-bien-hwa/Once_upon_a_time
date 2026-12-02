@@ -28,7 +28,7 @@ def period_start(period: HotPeriod) -> datetime:
 
 
 def top_stories(db: Session) -> HotStories:
-    """추천을 많이 받은 스토리 Top 5 (일간·주간·월간)"""
+    """추천을 많이 받은 이야기(스토리) Top 5 (일간·주간·월간)"""
     counted = func.count()
     rows = db.execute(
         select(
@@ -44,7 +44,7 @@ def top_stories(db: Session) -> HotStories:
     result: dict[str, list[HotStory]] = {}
     for column, period in enumerate(_DAYS, start=1):
         counts = dict(_pick_top(rows, column))
-        # 숨겨진 스토리(첫 문장이 removed)는 list_stories_by_ids에서 빠짐
+        # 숨겨진 이야기(첫 문장이 removed)는 list_stories_by_ids에서 빠짐
         stories = list_stories_by_ids(db, list(counts))
         result[period] = [
             HotStory(story=story, recommend_count=counts[story.id]) for story in stories
@@ -73,7 +73,7 @@ def top_sentences(db: Session) -> HotSentences:
         sentence.id: sentence
         for sentence in fetch_sentences(db, Sentence.id.in_(ids), Sentence.status == "active")
     }
-    # 숨겨진 스토리의 문장도 뺌 → 목록에 없는 스토리가 Hot에만 뜨지 않도록
+    # 숨겨진 이야기의 문장도 뺌 → 목록에 없는 이야기가 Hot에만 뜨지 않도록
     titles = {
         story.id: story.title
         for story in list_stories_by_ids(db, [s.story_id for s in found.values()])

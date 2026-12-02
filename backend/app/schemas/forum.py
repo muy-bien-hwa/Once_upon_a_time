@@ -56,7 +56,7 @@ class PostSummary(BaseModel):
     # 내가 누른 표: 1·-1·null (로그인 안 했으면 항상 null)
     my_vote: int | None
     comment_count: int
-    # 1·2 = 고정 자리 / null = 보통 글 (스토리당 2개까지, D-91)
+    # 1·2 = 고정 자리 / null = 보통 글 (이야기(스토리)당 2개까지, D-91)
     pin_slot: int | None
     # 내가 이 글을 신고했는지 → 버튼이 "신고했어요"로 바뀜 (신고 수는 안 보냄, D-93)
     reported_by_me: bool
@@ -74,7 +74,7 @@ class PostOut(PostSummary):
 
 class PostListOut(BaseModel):
     items: list[PostSummary]
-    # 이 스토리에서 내가 글을 고정할 수 있는지 (목록 전체에 한 번만)
+    # 이 이야기에서 내가 글을 고정할 수 있는지 (목록 전체에 한 번만)
     can_pin: bool
     page: int
     size: int

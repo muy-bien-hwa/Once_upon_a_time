@@ -9,7 +9,7 @@ import { useMe } from '../lib/useMe.ts'
 const TITLE_MAX = 50
 const CONTENT_MAX = 100
 
-// ② 새 스토리: 제목 + 첫 문장을 함께 만듦 (D-65)
+// ② 새 이야기(스토리): 제목 + 첫 문장을 함께 만듦 (D-65)
 export default function NewStoryPage() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -24,7 +24,7 @@ export default function NewStoryPage() {
       queryClient.invalidateQueries({ queryKey: ['stories'] })
       queryClient.invalidateQueries({ queryKey: ['stats'] })
       setConfirming(false)
-      // 방문 기록을 교체 → 새 스토리 화면에서 뒤로 가면 목록으로 (입력 화면으로 되돌아가지 않음)
+      // 방문 기록을 교체 → 새 이야기 화면에서 뒤로 가면 목록으로 (입력 화면으로 되돌아가지 않음)
       navigate(`/s/${created.sentence.id}`, { replace: true })
     },
     // 실패하면 확인창을 닫아야 입력칸 아래의 안내 문구가 보임
@@ -49,13 +49,13 @@ export default function NewStoryPage() {
         >
           목록
         </Link>
-        <h1 className="mt-3 font-serif text-2xl font-semibold text-stone-900">새 스토리 열기</h1>
+        <h1 className="mt-3 font-serif text-2xl font-semibold text-stone-900">새 이야기 열기</h1>
         <p className="mt-1 text-sm text-stone-500">
           제목과 첫 문장을 쓰면 다른 작가들이 뒤를 이어 씁니다.
         </p>
 
         {!me || !me.nickname ? (
-          <LoginNotice me={me} what="스토리를 열려면" />
+          <LoginNotice me={me} what="이야기를 열려면" />
         ) : (
         <form
           className="mt-6 rounded-lg bg-white p-5 shadow-paper ring-1 ring-stone-200/60"
@@ -98,7 +98,7 @@ export default function NewStoryPage() {
               disabled={!canSubmit}
               className="btn btn-tag btn-primary"
             >
-              스토리 열기
+              이야기 열기
             </button>
           </div>
         </form>
@@ -106,7 +106,7 @@ export default function NewStoryPage() {
 
         <ConfirmDialog
           open={confirming}
-          title="이 스토리를 열까요?"
+          title="이 이야기를 열까요?"
           confirmLabel="열기"
           busyLabel="만드는 중…"
           busy={create.isPending}

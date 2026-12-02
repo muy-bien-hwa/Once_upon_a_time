@@ -9,11 +9,11 @@ import PostCard from './PostCard.tsx'
 
 const SORTS: { value: PostSort; label: string }[] = [
   { value: 'new', label: '최신' },
-  { value: 'hot', label: 'Hot' },
+  { value: 'hot', label: '뜨거운' },
 ]
 const SIZE = 20
 
-// 스토리별 커뮤니티 글 목록 (F-17·D-91)
+// 이야기(스토리)별 커뮤니티 글 목록 (F-17·D-91)
 // 읽기 화면의 오른쪽 칸으로 들어감 (2026-11-26) → 맨 위 제목·탭은 여기서 그리지 않음
 // 주소에 정렬·페이지를 담아 공유·뒤로 가기가 그대로 되게 함
 export default function ForumPanel({ storyId, from }: { storyId: number; from?: number }) {
@@ -64,7 +64,7 @@ export default function ForumPanel({ storyId, from }: { storyId: number; from?: 
           onClick={() => setAuthorsOpen(true)}
           className="btn btn-tag btn-sm ml-auto"
         >
-          스토리 작가 목록
+          이야기 작가 목록
         </button>
         <Link to={`/stories/${storyId}/forum/new`} className="btn btn-fold btn-primary btn-sm">
           글쓰기
@@ -85,7 +85,7 @@ export default function ForumPanel({ storyId, from }: { storyId: number; from?: 
             </button>
           </Notice>
         ) : postsQuery.data.items.length === 0 ? (
-          <Notice message="아직 글이 없어요. 이 스토리의 첫 글을 남겨 보세요.">
+          <Notice message="아직 글이 없어요. 이 이야기의 첫 글을 남겨 보세요.">
             <Link to={`/stories/${storyId}/forum/new`} className="underline">
               글쓰기
             </Link>

@@ -72,15 +72,15 @@ export default function DeleteSentenceButton({ sentence, onDeleted, small = fals
             {sentence.content}
           </p>
           <p className="mt-2 text-stone-500">
-            스토리의 첫 문장이고, 이미 뒤에 이어 쓴 문장이 {sentence.child_count}개 있어요. 첫
-            문장을 지우면 스토리가 통째로 사라지기 때문에, 이어진 이야기가 있으면 지울 수
+            이야기의 첫 문장이고, 이미 뒤에 이어 쓴 문장이 {sentence.child_count}개 있어요. 첫
+            문장을 지우면 이야기가 통째로 사라지기 때문에, 이어진 문장이 있으면 지울 수
             없습니다.
           </p>
         </ConfirmDialog>
       ) : (
         <ConfirmDialog
           open={open}
-          title={isRoot ? '이 문장을 지우면 스토리도 사라져요' : '이 문장을 지울까요?'}
+          title={isRoot ? '이 문장을 지우면 이야기도 사라져요' : '이 문장을 지울까요?'}
           confirmLabel="네"
           cancelLabel="아니요"
           busyLabel="지우는 중…"
@@ -93,7 +93,7 @@ export default function DeleteSentenceButton({ sentence, onDeleted, small = fals
           </p>
           <p className="mt-2 text-stone-500">
             {isRoot
-              ? '스토리의 첫 문장이라, 지우면 스토리가 목록에서 사라집니다. 되돌릴 수 없어요.'
+              ? '이야기의 첫 문장이라, 지우면 이야기가 목록에서 사라집니다. 되돌릴 수 없어요.'
               : hasChildren
                 ? '뒤에 이어진 이야기는 그대로 남고, 이 자리에는 "삭제된 문장"만 보입니다.'
                 : '흔적 없이 사라집니다. 되돌릴 수 없어요.'}

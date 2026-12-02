@@ -73,9 +73,9 @@ def _my_report(user_id: int | None):
 def list_posts(
     db: Session, story_id: int, sort: PostSort, page: int, size: int, user_id: int | None = None
 ) -> PostListOut:
-    """스토리의 글 목록. 고정글이 먼저, 그다음 정렬 기준대로
+    """이야기(스토리)의 글 목록. 고정글이 먼저, 그다음 정렬 기준대로
 
-    스토리 하나의 글은 많아야 수십 개라 전부 가져와 Python에서 순서를 정하고 자름
+    이야기 하나의 글은 많아야 수십 개라 전부 가져와 Python에서 순서를 정하고 자름
     (Hot 점수를 SQL로 계산하지 않아도 되고, 문장 목록과 같은 방식)
     """
     find_visible_story(db, story_id)
@@ -98,7 +98,7 @@ def get_post(db: Session, post_id: int, user_id: int | None = None) -> PostOut:
     if row is None:
         raise post_gone(db, post_id)
     post = row[0]
-    # 스토리째 숨겨졌으면 그 안의 글도 보이지 않음
+    # 이야기째 숨겨졌으면 그 안의 글도 보이지 않음
     find_visible_story(db, post.story_id)
     summary = _to_summaries(db, [row])[0]
     return PostOut(
@@ -191,7 +191,7 @@ def _hot_score(post: PostSummary, now: datetime, kst_date: str) -> float:
 
 
 def _check_quote(db: Session, story_id: int, sentence_id: int | None) -> None:
-    """인용은 그 스토리 안의 보이는 문장 1개만 (D-42)"""
+    """인용은 그 이야기 안의 보이는 문장 1개만 (D-42)"""
     if sentence_id is None:
         return
     found = db.scalar(
@@ -253,7 +253,7 @@ def post_gone(db: Session, post_id: int):
     return api_error(404, "POST_NOT_FOUND", "없는 글이에요")
 
 
-# 고정은 스토리당 2자리 (D-42·D-91)
+# 고정은 이야기당 2자리 (D-42·D-91)
 PIN_SLOTS = (1, 2)
 
 
@@ -261,7 +261,7 @@ def pin_post(db: Session, user: User, post_id: int) -> PostOut:
     """글 고정 (창시자·관리자만). 빈 자리가 없으면 거절"""
     post = _pinnable(db, user, post_id)
     if post.pin_slot is None:
-        # 빈 자리를 읽고 쓰는 사이에 다른 사람이 끼어들지 못하게 스토리 줄을 잠금
+        # 빈 자리를 읽고 쓰는 사이에 다른 사람이 끼어들지 못하게 이야기 줄을 잠금
         db.execute(select(Story.id).where(Story.id == post.story_id).with_for_update())
         taken = set(
             db.scalars(

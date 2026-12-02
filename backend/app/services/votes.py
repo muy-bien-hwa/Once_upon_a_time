@@ -63,7 +63,7 @@ def clear_vote(db: Session, user: User, sentence_id: int) -> SentenceOut:
 
 def _votable(db: Session, user: User, sentence_id: int) -> Sentence:
     """투표할 수 있는 문장인지 확인 (없음·숨김 404 / 접힘·삭제 409 / 자기 문장 403)"""
-    # 스토리째 숨겨졌으면(첫 문장이 removed) 그 안의 문장도 없는 것으로 봄 (D-82)
+    # 이야기(스토리)째 숨겨졌으면(첫 문장이 removed) 그 안의 문장도 없는 것으로 봄 (D-82)
     sentence = db.scalar(
         select(Sentence)
         .join(_root, and_(_root.story_id == Sentence.story_id, _root.parent_id.is_(None)))

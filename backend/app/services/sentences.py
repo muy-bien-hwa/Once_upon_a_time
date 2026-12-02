@@ -120,7 +120,7 @@ QUOTE_SEARCH_SIZE = 10
 
 
 def search_for_quote(db: Session, story_id: int, q: str, page: int = 1) -> QuoteCandidateListOut:
-    """그 스토리 안에서 낱말로 문장 찾기 (#38, D-102)
+    """그 이야기(스토리) 안에서 낱말로 문장 찾기 (#38, D-102)
 
     인용할 수 있는 문장(보이는 문장)만, 최신순으로 10개씩 — 인용 규칙(_check_quote)과 같은 범위
     """
@@ -176,12 +176,12 @@ MAP_PREVIEW_LENGTH = 20
 
 
 def build_story_map(db: Session, story_id: int) -> StoryMapOut:
-    """스토리 한 편의 가지 모양 전체 (F-16)
+    """이야기 한 편의 가지 모양 전체 (F-16)
 
-    지도 화면은 스토리를 열 때 이것을 한 번만 받고, 그 뒤 확대·끌기는 받아 둔 것으로 처리함
-    → 한 줄이 짧아(번호 셋 + 20자 미리보기) 문장 몇백 개짜리 스토리도 수십 KB 수준
+    지도 화면은 이야기를 열 때 이것을 한 번만 받고, 그 뒤 확대·끌기는 받아 둔 것으로 처리함
+    → 한 줄이 짧아(번호 셋 + 20자 미리보기) 문장 몇백 개짜리 이야기도 수십 KB 수준
 
-    질의는 스토리 크기와 상관없이 두 번뿐: 스토리 확인(라우터) + 문장 전체 1번.
+    질의는 이야기 크기와 상관없이 두 번뿐: 이야기 확인(라우터) + 문장 전체 1번.
     문장이 depth를 들고 있어 재귀로 훑을 필요가 없고(docs 05: 트리는 story_id 하나로 통째 조회),
     부모·자식 관계는 아래에서 파이썬으로 한 번 훑으며 맞춤
     """
@@ -242,7 +242,7 @@ def add_child(db: Session, user: User, parent_id: int, content: str) -> Sentence
         raise api_error(409, "PARENT_FOLDED", "신고 처리된 문장 뒤에는 이어 쓸 수 없어요")
     limits.check_new_sentence(db, user, parent.story_id)
 
-    # 스토리와 깊이는 요청으로 받지 않고 부모에서 계산 → 어긋날 수 없음
+    # 이야기와 깊이는 요청으로 받지 않고 부모에서 계산 → 어긋날 수 없음
     child = Sentence(
         story_id=parent.story_id,
         parent_id=parent.id,
@@ -273,7 +273,7 @@ def delete_sentence(db: Session, user: User, sentence_id: int) -> str:
 
     - 뒤에 이어진 문장이 없으면 흔적 없이 사라짐(removed)
     - 있으면 "삭제된 문장" 자리만 남기고 뒷이야기는 유지(deleted)
-    - 첫 문장은 이어진 문장이 하나라도 있으면 아예 지울 수 없음 (지우면 스토리가 통째로 사라지므로)
+    - 첫 문장은 이어진 문장이 하나라도 있으면 아예 지울 수 없음 (지우면 이야기가 통째로 사라지므로)
     돌려주는 값: "removed"(사라짐) 또는 "deleted"(자리만 남음)
     """
     # 판단하는 동안 누가 이어 쓰지 못하게 문장을 잠그고 읽음 (이어 쓰기도 같은 줄을 잠금)
@@ -291,7 +291,7 @@ def delete_sentence(db: Session, user: User, sentence_id: int) -> str:
         .limit(1)
     )
     if has_children is None:
-        # 아무도 이어 쓰지 않음 → 흔적 없이 (첫 문장이면 스토리도 목록에서 사라짐, D-92)
+        # 아무도 이어 쓰지 않음 → 흔적 없이 (첫 문장이면 이야기도 목록에서 사라짐, D-92)
         sentence.status = "removed"
     elif sentence.parent_id is None:
         raise api_error(409, "ROOT_HAS_CHILDREN", "이어진 문장이 있어서 첫 문장은 지울 수 없어요")

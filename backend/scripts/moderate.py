@@ -142,12 +142,12 @@ def describe(db: Session, kind: str, row) -> None:
 
 
 def where_of(db: Session, kind: str, row) -> str:
-    """이 글이 어디에 있는지 (스토리·글 번호) → 앱에서 찾아보기 좋게"""
+    """이 글이 어디에 있는지 (이야기(스토리)·글 번호) → 앱에서 찾아보기 좋게"""
     if kind == "문장":
         story = db.get(Story, row.story_id)
-        return f"스토리 {story.id}번 '{story.title}' · 주소 /s/{row.id}"
+        return f"이야기 {story.id}번 '{story.title}' · 주소 /s/{row.id}"
     if kind == "글":
-        return f"스토리 {row.story_id}번 커뮤니티 · 주소 /forum/posts/{row.id}"
+        return f"이야기 {row.story_id}번 커뮤니티 · 주소 /forum/posts/{row.id}"
     post = db.get(ForumPost, row.post_id)
     return f"커뮤니티 글 {post.id}번 '{post.title}' · 주소 /forum/posts/{post.id}"
 
@@ -188,7 +188,7 @@ def change(db: Session, kind: str, target_id: int, action: str) -> None:
 
     status, question, done = PLANS[action]
     if kind == "문장" and action == "hide" and row.parent_id is None:
-        print("※ 이 문장은 스토리의 첫 문장이라, 숨기면 스토리가 목록에서 통째로 사라져요.")
+        print("※ 이 문장은 이야기의 첫 문장이라, 숨기면 이야기가 목록에서 통째로 사라져요.")
     if status is not None and row.status == status and action != "unfold":
         print(f"이미 {STATUS_LABELS[status]} 상태예요.")
         return

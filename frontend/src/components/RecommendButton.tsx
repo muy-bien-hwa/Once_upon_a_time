@@ -5,7 +5,7 @@ import { useMe } from '../lib/useMe.ts'
 import LoginButton from './LoginButton.tsx'
 
 // 목록 카드의 추천 버튼 (F-13). 다시 누르면 취소
-// 자기 스토리·첫 문장이 접힌 스토리에는 누를 수 없고 추천 수만 보여줌 (D-54)
+// 자기 이야기(스토리)·첫 문장이 접힌 이야기에는 누를 수 없고 추천 수만 보여줌 (D-54)
 export default function RecommendButton({ story }: { story: Story }) {
   const { data: me } = useMe()
   const [notice, setNotice] = useState('')
@@ -24,7 +24,7 @@ export default function RecommendButton({ story }: { story: Story }) {
     onError: (error: Error) => setNotice(error.message),
   })
 
-  // 닉네임은 중복이 없으므로(D-84) 이름이 같으면 내가 시작한 스토리
+  // 닉네임은 중복이 없으므로(D-84) 이름이 같으면 내가 시작한 이야기
   const mine = me?.nickname != null && me.nickname === story.creator_nickname
   if (mine || story.first_sentence_status !== 'active') {
     return <Count count={story.recommend_count} />

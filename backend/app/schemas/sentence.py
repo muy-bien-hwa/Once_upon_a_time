@@ -63,7 +63,7 @@ class PathOut(BaseModel):
 
 
 class StoryMapNode(BaseModel):
-    """스토리 지도에 찍히는 점 하나 (F-16)
+    """이야기(스토리) 지도에 찍히는 점 하나 (F-16)
 
     지도는 가지 모양만 그리므로 읽기 화면(SentenceOut)보다 훨씬 가볍게 — 꼭 필요한 것만 담음
     """

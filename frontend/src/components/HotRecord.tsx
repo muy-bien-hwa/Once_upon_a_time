@@ -9,7 +9,7 @@ const GUINNESS = {
     'https://www.guinnessworldrecords.com/world-records/628603-most-contributions-to-a-published-work-of-fiction',
 }
 
-// 3번 창: 기네스 기록과 우리 최다 작가 스토리를 글로 나란히 비교 (D-76)
+// 3번 창: 기네스 기록과 우리 최다 작가 이야기(스토리)를 글로 나란히 비교 (D-76)
 export default function HotRecord() {
   const { data, isPending, isError } = useQuery({
     queryKey: ['stats', 'record'],

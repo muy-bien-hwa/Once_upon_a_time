@@ -10,8 +10,8 @@ import PenBadge from './PenBadge.tsx'
 
 type Props = { storyId: number; open: boolean; onClose: () => void }
 
-// 스토리 작가 목록 (D-91)
-// 누구나 볼 수 있고, 스토리를 시작한 작가에게만 권한 주기·거두기 버튼이 보임
+// 이야기(스토리) 작가 목록 (D-91)
+// 누구나 볼 수 있고, 이야기를 시작한 작가에게만 권한 주기·거두기 버튼이 보임
 export default function AuthorListDialog({ storyId, open, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const queryClient = useQueryClient()
@@ -50,7 +50,7 @@ export default function AuthorListDialog({ storyId, open, onClose }: Props) {
       className="m-auto w-[min(28rem,92vw)] rounded-lg bg-white p-6 shadow-xl backdrop:bg-stone-900/40"
     >
       <div className="flex items-center gap-2">
-        <h2 className="text-lg font-semibold text-stone-800">스토리 작가</h2>
+        <h2 className="text-lg font-semibold text-stone-800">이야기 작가</h2>
         <button
           type="button"
           onClick={onClose}
@@ -61,7 +61,7 @@ export default function AuthorListDialog({ storyId, open, onClose }: Props) {
       </div>
 
       <p className="mt-1 text-[13px] text-stone-500">
-        <PenBadge kind="creator" /> 스토리를 시작한 작가 · <PenBadge kind="manager" /> 글을 고정할
+        <PenBadge kind="creator" /> 이야기를 시작한 작가 · <PenBadge kind="manager" /> 글을 고정할
         수 있는 관리자
       </p>
 

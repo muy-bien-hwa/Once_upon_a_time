@@ -3,7 +3,7 @@ import type { Story } from '../api/stories.ts'
 import { formatDate, formatTimeAgo } from '../lib/time.ts'
 import RecommendButton from './RecommendButton.tsx'
 
-// 스토리 목록 카드 (D-67·D-73·D-79) — 책 표지 모양 (D-103)
+// 이야기(스토리) 목록 카드 (D-67·D-73·D-79) — 책 표지 모양 (D-103)
 // 안쪽에 가는 테두리 한 줄, 가운데 정렬 / 첫 문장은 3줄(휴대폰 2줄) 고정 → 카드 높이가 들쭉날쭉하지 않음
 export default function StoryCard({ story }: { story: Story }) {
   return (

@@ -1,6 +1,6 @@
-"""스토리 조회·생성 (docs 07 #1~#3)
+"""이야기(스토리) 조회·생성 (docs 07 #1~#3)
 
-스토리 = 제목 + 첫 문장 1개 (D-65). 첫 문장은 스토리를 만들 때 함께 저장
+이야기 = 제목 + 첫 문장 1개 (D-65). 첫 문장은 이야기를 만들 때 함께 저장
 """
 
 from sqlalchemy import Row, and_, func, select
@@ -12,13 +12,13 @@ from app.schemas.story import StoryCreate, StoryCreateOut, StoryListOut, StoryOu
 from app.services import levels, limits, notifications, users
 from app.services.sentences import get_sentence
 
-# 스토리의 첫 문장 (스토리당 1개, D-65) → 스토리와 1:1로 붙여서 조회
+# 이야기의 첫 문장 (이야기당 1개, D-65) → 이야기와 1:1로 붙여서 조회
 _root = aliased(Sentence)
 _root_join = (_root, and_(_root.story_id == Story.id, _root.parent_id.is_(None)))
-# 보이는 스토리 = 첫 문장이 숨김(removed) 상태가 아님 (docs 05 "스토리 숨김")
+# 보이는 이야기 = 첫 문장이 숨김(removed) 상태가 아님 (docs 05 "스토리 숨김")
 _visible = _root.status != "removed"
 
-# 스토리마다 붙이는 값 (저장하지 않고 조회할 때 계산)
+# 이야기마다 붙이는 값 (저장하지 않고 조회할 때 계산)
 _recommend_count = (
     select(func.count()).where(StoryRecommendation.story_id == Story.id).scalar_subquery()
 )
@@ -42,7 +42,7 @@ _max_depth = (
 
 
 def _my_recommendation(user_id: int | None):
-    """내가 이 스토리를 추천했는지 / 로그인 안 했으면 아무에게도 안 맞는 번호로 조회 (F-13)"""
+    """내가 이 이야기를 추천했는지 / 로그인 안 했으면 아무에게도 안 맞는 번호로 조회 (F-13)"""
     return (
         select(StoryRecommendation)
         .where(
@@ -74,7 +74,7 @@ def list_stories(
 
 
 def get_story(db: Session, story_id: int, user_id: int | None = None) -> StoryOut:
-    """스토리 1개. 없거나 숨겨진 스토리면 404"""
+    """이야기 1개. 없거나 숨겨진 이야기면 404"""
     row = db.execute(_select_stories(user_id).where(Story.id == story_id)).first()
     if row is None:
         raise _not_found()
@@ -82,7 +82,7 @@ def get_story(db: Session, story_id: int, user_id: int | None = None) -> StoryOu
 
 
 def find_visible_story(db: Session, story_id: int) -> tuple[Story, str]:
-    """보이는 스토리와 그 첫 문장 상태 (추천처럼 저장하기 전에 확인할 때 씀)"""
+    """보이는 이야기와 그 첫 문장 상태 (추천처럼 저장하기 전에 확인할 때 씀)"""
     row = db.execute(
         select(Story, _root.status).join(*_root_join).where(Story.id == story_id, _visible)
     ).first()
@@ -92,7 +92,7 @@ def find_visible_story(db: Session, story_id: int) -> tuple[Story, str]:
 
 
 def list_stories_by_ids(db: Session, story_ids: list[int]) -> list[StoryOut]:
-    """id 목록으로 스토리를 가져옴 (숨겨진 스토리는 빠짐). 순서는 받은 id 순서대로"""
+    """id 목록으로 이야기를 가져옴 (숨겨진 이야기는 빠짐). 순서는 받은 id 순서대로"""
     if not story_ids:
         return []
     rows = db.execute(_select_stories().where(Story.id.in_(story_ids))).all()
@@ -101,7 +101,7 @@ def list_stories_by_ids(db: Session, story_ids: list[int]) -> list[StoryOut]:
 
 
 def most_authors_story(db: Session) -> StoryOut | None:
-    """참여 작가가 가장 많은 스토리 (홈 기록 칸). 스토리가 없으면 None"""
+    """참여 작가가 가장 많은 이야기 (홈 기록 칸). 이야기가 없으면 None"""
     row = db.execute(
         _select_stories()
         .order_by(_author_count.desc(), Story.created_at.asc(), Story.id.asc())
@@ -111,7 +111,7 @@ def most_authors_story(db: Session) -> StoryOut | None:
 
 
 def create_story(db: Session, user: User, data: StoryCreate) -> StoryCreateOut:
-    """스토리와 첫 문장을 한 번에 저장 (둘 다 저장되거나 둘 다 취소)"""
+    """이야기와 첫 문장을 한 번에 저장 (둘 다 저장되거나 둘 다 취소)"""
     limits.check_new_story(db, user)
 
     story = Story(title=data.title, creator_id=user.id)
@@ -179,4 +179,4 @@ def _to_out(row: Row) -> StoryOut:
 
 
 def _not_found():
-    return api_error(404, "STORY_NOT_FOUND", "없는 스토리예요")
+    return api_error(404, "STORY_NOT_FOUND", "없는 이야기예요")

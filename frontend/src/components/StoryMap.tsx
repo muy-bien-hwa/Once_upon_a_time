@@ -26,7 +26,7 @@ import { fetchStoryMap, type StoryMapNode } from '../api/stories.ts'
 import { CaretUp } from './icons.tsx'
 import Notice from './Notice.tsx'
 
-// 미니맵 = 스토리 한 편의 가지 모양 전체 (F-16, PM 결정 2026-11-26)
+// 작은지도(미니맵) = 이야기(스토리) 한 편의 가지 모양 전체 (F-16, PM 결정 2026-11-26)
 //
 // 깊이는 위 → 아래, 같은 깊이의 가지는 왼쪽 → 오른쪽으로 펼침. 아래로 내린 이유:
 //  - 문장 칸은 가로로 길고(미리보기 20자) 세로로 짧음 → 깊이를 짧은 쪽에 두면
@@ -119,13 +119,13 @@ export default function StoryMap({
     return () => observer.disconnect()
   }, [])
 
-  // 스토리를 열 때 한 번만 받음 (스토리 크기와 상관없이) → 확대·끌기는 받아 둔 것으로 처리
+  // 이야기를 열 때 한 번만 받음 (이야기 크기와 상관없이) → 확대·끌기는 받아 둔 것으로 처리
   const mapQuery = useQuery({
     queryKey: ['story-map', storyId],
     queryFn: ({ signal }) => fetchStoryMap(storyId, signal),
   })
 
-  // 점을 누르면 그 문장으로. 미니맵 탭에 그대로 머무르고 넓게 보기(wide)도 유지 (2026-11-26)
+  // 점을 누르면 그 문장으로. 작은지도 탭에 그대로 머무르고 넓게 보기(wide)도 유지 (2026-11-26)
   // → 왼쪽 이야기 책이 따라오고, 읽는 사람은 계속 지도를 돌아다닐 수 있음
   const select = useCallback(
     (id: number) => {

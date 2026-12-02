@@ -4,7 +4,7 @@ import { HotTopSentences, HotTopStories } from './HotTop.tsx'
 import HotTopAuthors from './HotTopAuthors.tsx'
 
 const PANES = [
-  { id: 'stories', label: 'Best 스토리' },
+  { id: 'stories', label: 'Best 이야기' },
   { id: 'sentences', label: 'Best 문장' },
   { id: 'record', label: '지금까지 기록' },
   { id: 'authors', label: '작가 랭킹' },
@@ -24,7 +24,7 @@ export default function HotBoard() {
 
   return (
     <section
-      aria-label="Hot"
+      aria-label="뜨거운 게시판"
       className="rounded-lg bg-white p-6 shadow-paper ring-1 ring-stone-200/60 sm:p-8"
       // 마우스를 올리거나 키보드로 들어오면 잠시 멈춤
       onMouseEnter={() => setPaused(true)}
@@ -55,7 +55,7 @@ export default function HotBoard() {
         </div>
       </div>
 
-      {/* 높이를 아예 고정(h-) → 어떤 창이 와도 아래 스토리 목록이 흔들리지 않음 */}
+      {/* 높이를 아예 고정(h-) → 어떤 창이 와도 아래 이야기(스토리) 목록이 흔들리지 않음 */}
       {/* 내용은 위에서부터 채움 → 일간·주간·월간 줄이 창마다 같은 자리에 옴 */}
       {/* key가 바뀌면 다시 그려지면서 등장 애니메이션이 한 번 실행됨 */}
       <div key={index} className="hot-pane mt-5 h-[26rem] overflow-hidden">

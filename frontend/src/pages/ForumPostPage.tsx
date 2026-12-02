@@ -16,8 +16,8 @@ import ReportButton from '../components/ReportButton.tsx'
 import { useMe } from '../lib/useMe.ts'
 import { formatDate, formatTimeAgo } from '../lib/time.ts'
 
-// 뒤로 갈 곳 — 목록에서 온 사람은 읽던 문장으로, 아니면 스토리 커뮤니티로 (2026-11-26)
-// 글 화면은 스토리 번호만 알아서, from이 없으면 첫 문장으로 돌아가 자리를 잃는다
+// 뒤로 갈 곳 — 목록에서 온 사람은 읽던 문장으로, 아니면 이야기(스토리) 커뮤니티로 (2026-11-26)
+// 글 화면은 이야기 번호만 알아서, from이 없으면 첫 문장으로 돌아가 자리를 잃는다
 function backTo(post: { story_id: number } | undefined, from: string | null) {
   const sentenceId = Number(from)
   if (sentenceId > 0) return `/s/${sentenceId}?tab=forum`
@@ -80,7 +80,7 @@ export default function ForumPostPage() {
           <div className="mt-6">
             <Notice message={postQuery.error?.message ?? '없는 글이에요'}>
               <Link to="/" className="underline">
-                스토리 목록으로
+                이야기 목록으로
               </Link>
             </Notice>
           </div>

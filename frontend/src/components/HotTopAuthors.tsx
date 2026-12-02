@@ -6,7 +6,7 @@ import { Rank } from './HotTop.tsx'
 import LevelBadge from './LevelBadge.tsx'
 
 // 4번 창: 작가 랭킹 (F-15, PM 결정 2026-11-23)
-// 스토리·문장 창과 달리 기간으로 나누지 않음 — 세 열이 곧 "무엇으로 줄 세웠는지"다
+// 이야기(스토리)·문장 창과 달리 기간으로 나누지 않음 — 세 열이 곧 "무엇으로 줄 세웠는지"다
 const COLUMNS: {
   key: keyof TopAuthors
   label: string

@@ -11,10 +11,10 @@ export type Story = {
   // 신고로 접히면 null (D-69)
   first_sentence: string | null
   first_sentence_status: 'active' | 'folded'
-  // 스토리를 시작한 작가 (첫 문장을 쓴 사람)
+  // 이야기(스토리)를 시작한 작가 (첫 문장을 쓴 사람)
   creator_nickname: string
   recommend_count: number
-  // 내가 이 스토리를 추천했는지 (로그인 안 했으면 항상 false, F-13)
+  // 내가 이 이야기를 추천했는지 (로그인 안 했으면 항상 false, F-13)
   my_recommendation: boolean
   author_count: number
   max_depth: number
@@ -36,7 +36,7 @@ export type StoryListQuery = {
   size: number
 }
 
-// 새 스토리 = 제목 + 첫 문장 (한 번에 저장, D-65)
+// 새 이야기 = 제목 + 첫 문장 (한 번에 저장, D-65)
 export function createStory(data: { title: string; content: string }) {
   return apiPost<{ story: Story; sentence: Sentence }>('/api/stories', data)
 }
@@ -54,7 +54,7 @@ export function fetchStories(query: StoryListQuery, signal?: AbortSignal) {
   return apiGet<StoryList>(`/api/stories?${params}`, signal)
 }
 
-// 커뮤니티 글쓰기에서 인용할 문장 찾기 (#38, D-102) — 그 스토리의 보이는 문장만, 최신순 10개씩
+// 커뮤니티 글쓰기에서 인용할 문장 찾기 (#38, D-102) — 그 이야기의 보이는 문장만, 최신순 10개씩
 export type QuoteCandidate = {
   id: number
   content: string
@@ -74,8 +74,8 @@ export function searchSentences(storyId: number, q: string, page: number, signal
   return apiGet<QuoteCandidateList>(`/api/stories/${storyId}/sentences?${params}`, signal)
 }
 
-// 미니맵이 쓰는 스토리 전체 가지 모양 (F-16) — 로그인 없이 볼 수 있음
-// 스토리를 열 때 한 번만 받고, 그 뒤 확대·끌기는 받아 둔 것으로 처리함
+// 작은지도(미니맵)가 쓰는 이야기 전체 가지 모양 (F-16) — 로그인 없이 볼 수 있음
+// 이야기를 열 때 한 번만 받고, 그 뒤 확대·끌기는 받아 둔 것으로 처리함
 export type StoryMapNode = {
   id: number
   // 첫 문장만 null (지도의 뿌리)
@@ -99,7 +99,7 @@ export function fetchStoryMap(storyId: number, signal?: AbortSignal) {
   return apiGet<StoryMap>(`/api/stories/${storyId}/map`, signal)
 }
 
-// 추천 누르기 / 다시 누르면 취소 (F-13). 둘 다 바뀐 스토리를 돌려줌
+// 추천 누르기 / 다시 누르면 취소 (F-13). 둘 다 바뀐 이야기를 돌려줌
 export function recommendStory(storyId: number) {
   return apiPut<Story>(`/api/stories/${storyId}/recommendation`)
 }

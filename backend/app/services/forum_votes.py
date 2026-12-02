@@ -61,7 +61,7 @@ def _votable(db: Session, user: User, post_id: int) -> ForumPost:
     post = db.get(ForumPost, post_id)
     if post is None or post.status == "removed":
         raise post_gone(db, post_id)
-    # 스토리째 숨겨졌으면 그 안의 글도 없는 것으로 봄
+    # 이야기(스토리)째 숨겨졌으면 그 안의 글도 없는 것으로 봄
     find_visible_story(db, post.story_id)
     if post.status != "active":
         # 내용이 가려진 글에는 투표할 수 없음 (D-82와 같은 이유)

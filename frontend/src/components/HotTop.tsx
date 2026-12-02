@@ -16,7 +16,7 @@ const PERIODS = [
   { key: 'month', label: '월간' },
 ] as const
 
-// 1번 창: 추천 많은 스토리 Top 5 (일간·주간·월간)
+// 1번 창: 추천 많은 이야기(스토리) Top 5 (일간·주간·월간)
 export function HotTopStories() {
   const { data, isPending } = useQuery({
     queryKey: ['stats', 'top-stories'],
@@ -24,7 +24,7 @@ export function HotTopStories() {
   })
 
   return (
-    <Columns data={data} isPending={isPending} empty="아직 추천받은 스토리가 없어요">
+    <Columns data={data} isPending={isPending} empty="아직 추천받은 이야기가 없어요">
       {(item: HotStory, rank: number) => {
         const top = rank <= MEDALS.length
         return (

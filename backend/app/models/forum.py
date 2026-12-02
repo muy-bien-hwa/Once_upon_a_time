@@ -17,7 +17,7 @@ class ForumPost(IdMixin, CreatedAtMixin, Base):
     __table_args__ = (
         CheckConstraint("pin_slot IN (1, 2)", name="pin_slot_valid"),
         CheckConstraint(STATUS_CHECK, name="status_valid"),
-        # NULL끼리는 중복으로 보지 않음 → 일반 글은 개수 제한 없음, 고정글만 스토리당 2개
+        # NULL끼리는 중복으로 보지 않음 → 일반 글은 개수 제한 없음, 고정글만 이야기(스토리)당 2개
         UniqueConstraint("story_id", "pin_slot"),
         Index("ix_forum_posts_story_id_created_at", "story_id", "created_at"),
     )

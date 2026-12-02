@@ -1,11 +1,11 @@
 // 작가 목록의 만년필 배지 (D-91)
-// 금색 = 스토리를 시작한 작가 · 은색 = 그 작가가 임명한 관리자
+// 금색 = 이야기(스토리)를 시작한 작가 · 은색 = 그 작가가 임명한 관리자
 export default function PenBadge({ kind }: { kind: 'creator' | 'manager' }) {
   const creator = kind === 'creator'
   return (
     <span
-      title={creator ? '스토리를 시작한 작가' : '스토리 관리자'}
-      aria-label={creator ? '스토리를 시작한 작가' : '스토리 관리자'}
+      title={creator ? '이야기를 시작한 작가' : '이야기 관리자'}
+      aria-label={creator ? '이야기를 시작한 작가' : '이야기 관리자'}
       className={creator ? 'text-medal-gold' : 'text-medal-silver'}
     >
       {/* 만년필: 펜대 + 펜촉 */}

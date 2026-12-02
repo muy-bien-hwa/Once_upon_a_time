@@ -1,8 +1,8 @@
-"""스토리 작가 목록과 스토리 관리자 (D-91)
+"""이야기(스토리) 작가 목록과 이야기 관리자 (D-91)
 
-- 관리자를 임명·해임할 수 있는 사람: 그 스토리를 시작한 작가 한 명뿐
+- 관리자를 임명·해임할 수 있는 사람: 그 이야기를 시작한 작가 한 명뿐
 - 관리자가 할 수 있는 일: 커뮤니티 글 고정·해제 (남의 글을 지우지는 못함)
-- 임명 대상: 그 스토리에 문장을 한 번이라도 쓴 작가
+- 임명 대상: 그 이야기에 문장을 한 번이라도 쓴 작가
 """
 
 from sqlalchemy import func, select
@@ -17,7 +17,7 @@ from app.services.stories import find_visible_story
 
 
 def list_authors(db: Session, story_id: int, user_id: int | None = None) -> StoryAuthorsOut:
-    """그 스토리에 문장을 쓴 작가들 + 내가 할 수 있는 일
+    """그 이야기에 문장을 쓴 작가들 + 내가 할 수 있는 일
 
     순서: 창시자(금색 만년필) → 관리자(은색 만년필) → 많이 쓴 순 (PM 결정 2026-10-15)
     """
@@ -51,11 +51,11 @@ def list_authors(db: Session, story_id: int, user_id: int | None = None) -> Stor
 
 
 def appoint(db: Session, user: User, story_id: int, target_id: int) -> StoryAuthorsOut:
-    """관리자로 임명 (스토리를 시작한 작가만)"""
+    """관리자로 임명 (이야기를 시작한 작가만)"""
     story = _only_creator(db, user, story_id)
     _must_be_author(db, story.id, target_id)
     if target_id == story.creator_id:
-        raise api_error(409, "ALREADY_CREATOR", "스토리를 시작한 작가는 이미 권한이 있어요")
+        raise api_error(409, "ALREADY_CREATOR", "이야기를 시작한 작가는 이미 권한이 있어요")
 
     appointed = db.scalar(
         insert(StoryManager)
@@ -94,7 +94,7 @@ def can_pin(db: Session, story_id: int, user_id: int | None) -> bool:
 def require_pin_permission(db: Session, story_id: int, user_id: int) -> None:
     if not can_pin(db, story_id, user_id):
         raise api_error(
-            403, "PIN_NOT_ALLOWED", "스토리를 시작한 작가와 관리자만 글을 고정할 수 있어요"
+            403, "PIN_NOT_ALLOWED", "이야기를 시작한 작가와 관리자만 글을 고정할 수 있어요"
         )
 
 
@@ -112,7 +112,7 @@ def _only_creator(db: Session, user: User, story_id: int) -> Story:
     story, _ = find_visible_story(db, story_id)
     if story.creator_id != user.id:
         raise api_error(
-            403, "NOT_STORY_CREATOR", "스토리를 시작한 작가만 권한을 주고 거둘 수 있어요"
+            403, "NOT_STORY_CREATOR", "이야기를 시작한 작가만 권한을 주고 거둘 수 있어요"
         )
     return story
 
@@ -129,5 +129,5 @@ def _must_be_author(db: Session, story_id: int, target_id: int) -> None:
     )
     if written is None:
         raise api_error(
-            404, "NOT_STORY_AUTHOR", "이 스토리에 문장을 쓴 작가만 관리자로 정할 수 있어요"
+            404, "NOT_STORY_AUTHOR", "이 이야기에 문장을 쓴 작가만 관리자로 정할 수 있어요"
         )

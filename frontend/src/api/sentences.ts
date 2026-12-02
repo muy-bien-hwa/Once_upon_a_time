@@ -42,7 +42,7 @@ export function fetchChildren(sentenceId: number, sort: SentenceSort, signal?: A
   return apiGet<{ items: Sentence[] }>(`/api/sentences/${sentenceId}/children?sort=${sort}`, signal)
 }
 
-// 이어 쓰기 (#8). 스토리 번호와 깊이는 서버가 부모 문장에서 계산
+// 이어 쓰기 (#8). 이야기(스토리) 번호와 깊이는 서버가 부모 문장에서 계산
 export function createChild(sentenceId: number, content: string) {
   return apiPost<Sentence>(`/api/sentences/${sentenceId}/children`, { content })
 }

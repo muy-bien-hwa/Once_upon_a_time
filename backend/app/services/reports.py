@@ -31,7 +31,7 @@ HANDLED_KEEP = timedelta(days=90)
 def report_sentence(db: Session, user: User, sentence_id: int, data: ReportCreate) -> None:
     """문장 신고 (#31)"""
     _check_detail(data)
-    # 스토리째 숨겨졌으면(첫 문장이 removed) 그 안의 문장도 없는 것으로 봄 (투표와 같은 기준)
+    # 이야기(스토리)째 숨겨졌으면(첫 문장이 removed) 그 안의 문장도 없는 것으로 봄 (투표와 같은 기준)
     # 세는 동안 다른 신고가 끼어들지 못하게 문장 줄을 잠그고 읽음
     sentence = db.scalar(
         select(Sentence)
@@ -62,7 +62,7 @@ def report_comment(db: Session, user: User, comment_id: int, data: ReportCreate)
     comment = db.scalar(select(ForumComment).where(ForumComment.id == comment_id).with_for_update())
     if comment is None or comment.status == "removed":
         raise comment_gone(db, comment_id)
-    # 글이 지워졌거나 스토리가 숨겨졌으면 그 안의 댓글도 보이지 않음
+    # 글이 지워졌거나 이야기가 숨겨졌으면 그 안의 댓글도 보이지 않음
     post = readable_post(db, comment.post_id)
     _check_target(comment, user, "댓글")
     # 댓글 알림은 어느 글의 댓글인지까지 있어야 알림함에서 눌러 갈 수 있음
@@ -104,7 +104,7 @@ def _save(
     """신고를 저장하고, 기준만큼 쌓였으면 같은 처리 안에서 접음
 
     column = Report.sentence_id · Report.post_id · Report.comment_id 중 하나
-    points_at = 접힘 알림이 가리킬 자리 (스토리 번호, 댓글이면 글 번호까지)
+    points_at = 접힘 알림이 가리킬 자리 (이야기 번호, 댓글이면 글 번호까지)
     """
     # 같은 사람이 두 번 보내도 DB가 거부 (UNIQUE) → 오류로 터지지 않게 "있으면 넘어가기"로 넣고
     # 새로 들어갔는지(id가 돌아왔는지)로 중복을 판단

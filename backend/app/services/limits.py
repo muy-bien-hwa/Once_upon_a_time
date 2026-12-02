@@ -1,6 +1,6 @@
 """하루 제한 (F-08, D-49·D-90)
 
-- 같은 스토리에 하루 10문장 · 새 스토리는 하루 5개
+- 같은 이야기(스토리)에 하루 10문장 · 새 이야기는 하루 5개
 - 하루 기준은 한국 시간 0시 (Hot의 일간 집계와 같은 기준)
 - 개수를 따로 저장하지 않고 그때그때 셈 (D-44) / 지운 문장도 셈 (D-90)
 """
@@ -27,7 +27,7 @@ def _lock_user(db: Session, user: User) -> None:
 
 
 def check_new_story(db: Session, user: User) -> None:
-    """오늘 연 스토리가 5개가 되면 더 못 열게 막음"""
+    """오늘 연 이야기가 5개가 되면 더 못 열게 막음"""
     _lock_user(db, user)
     opened = db.scalar(
         select(func.count())
@@ -38,12 +38,12 @@ def check_new_story(db: Session, user: User) -> None:
         raise api_error(
             429,
             "DAILY_STORY_LIMIT",
-            f"새 스토리는 하루 {STORIES_PER_DAY}개까지 열 수 있어요. 내일 다시 열어 주세요",
+            f"새 이야기는 하루 {STORIES_PER_DAY}개까지 열 수 있어요. 내일 다시 열어 주세요",
         )
 
 
 def check_new_sentence(db: Session, user: User, story_id: int) -> None:
-    """오늘 이 스토리에 쓴 문장이 10개가 되면 더 못 쓰게 막음 (지운 문장도 셈)"""
+    """오늘 이 이야기에 쓴 문장이 10개가 되면 더 못 쓰게 막음 (지운 문장도 셈)"""
     _lock_user(db, user)
     written = db.scalar(
         select(func.count())
@@ -58,8 +58,8 @@ def check_new_sentence(db: Session, user: User, story_id: int) -> None:
         raise api_error(
             429,
             "DAILY_SENTENCE_LIMIT",
-            f"한 스토리에는 하루 {SENTENCES_PER_STORY_PER_DAY}문장까지 쓸 수 있어요. "
-            "다른 스토리에 이어 쓰거나 내일 다시 와 주세요",
+            f"한 이야기에는 하루 {SENTENCES_PER_STORY_PER_DAY}문장까지 쓸 수 있어요. "
+            "다른 이야기에 이어 쓰거나 내일 다시 와 주세요",
         )
 
 
