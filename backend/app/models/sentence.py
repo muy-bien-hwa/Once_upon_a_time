@@ -70,6 +70,20 @@ class Sentence(
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ended_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
 
+    # ── 도서관에 펴낸 책의 문장 (D-107) ──
+    # 가지가 투표를 통과해 책이 되면 그 가지의 **모든 문장**에 이 시각이 찍히고, 다시 비우지 않는다.
+    # 책이 된 뒤에도 글자가 바뀌면 도서관의 책과 앱에서 읽는 이야기가 달라지기 때문.
+    #
+    # 곁테이블(books)을 두고도 **칸**으로 둔 까닭: 문장 하나를 지울 때마다
+    # "이 문장이 어느 책에 들어 있나"를 알아야 하는데, 그것을 책 표로 알아내려면
+    # 문장마다 가지를 거슬러 올라가 봐야 한다(재귀 질의). 칸이면 그 줄만 보면 끝난다
+    # — 지우기는 이미 그 줄을 잠그고 읽으므로(services/sentences.py의 locked) 값이 공짜로 따라온다.
+    #
+    # **F-18 끼워넣기를 만들 때 이 칸을 똑같이 봐야 한다**: 책 안에 남아 있는
+    # "삭제된 문장" 자리는 빈 칸으로 그대로 두어야 하는데, 끼워넣기가 이 칸을 보지 않으면
+    # 이미 펴낸 책의 빈 자리에 나중에 글이 채워져 책 내용이 바뀐다
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
 
 class SentenceVote(CreatedAtMixin, Base):
     __tablename__ = "sentence_votes"

@@ -19,7 +19,7 @@ from app.schemas.sentence import (
     StoryMapOut,
     StoryRef,
 )
-from app.services import levels, limits, notifications, users
+from app.services import branches, levels, limits, notifications, users
 from app.services.profiles import like_pattern
 from app.services.ranking import rank_score
 from app.timeutil import kst_now
@@ -149,30 +149,19 @@ def search_for_quote(db: Session, story_id: int, q: str, page: int = 1) -> Quote
     return QuoteCandidateListOut(items=items, page=page, size=size, total=total)
 
 
-def _path_cte(sentence_id: int):
-    """이 문장에서 시작해 부모를 따라 첫 문장까지 올라가는 재귀 CTE
-
-    한 가지(branch)가 무엇인지 정하는 길 → 읽기 화면(get_path)과 가지 끝 알림이
-    **같은 길**을 봐야 하므로 한 곳에만 둔다 (D-105)
-    """
-    path = (
-        select(Sentence.id, Sentence.parent_id)
-        .where(Sentence.id == sentence_id)
-        .cte("path", recursive=True)
-    )
-    return path.union_all(
-        select(Sentence.id, Sentence.parent_id).join(path, Sentence.id == path.c.parent_id)
-    )
-
-
 def get_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathOut:
     """첫 문장부터 이 문장까지 (#6)
+
+    한 가지(branch)가 무엇인지 정하는 길은 services/branches.py에 있다 — 읽기 화면과
+    가지 끝 알림, 펴내기 명단·도서관이 **같은 길**을 봐야 하므로 (D-105·D-107)
 
     보는 사람을 함께 받는 까닭: 끝맺기 버튼이 이 응답의 마지막 문장을 보고 그려지는데,
     **내가 끝맺었는지**(ended_by_me)를 알아야 [되돌리기]를 누구에게 보일지 가를 수 있다 (D-105)
     """
-    ids = db.scalars(select(_path_cte(sentence_id).c.id)).all()
-    items = sorted(fetch_sentences(db, Sentence.id.in_(ids), user_id=user_id), key=lambda s: s.depth)
+    ids = db.scalars(branches.path_ids(sentence_id)).all()
+    items = sorted(
+        fetch_sentences(db, Sentence.id.in_(ids), user_id=user_id), key=lambda s: s.depth
+    )
     # 없는 문장이거나, 경로 중간에 숨김(removed) 문장이 있으면 404
     if not ids or len(items) != len(ids):
         raise _not_found()
@@ -246,7 +235,7 @@ def list_children(
 def add_child(db: Session, user: User, parent_id: int, content: str) -> SentenceOut:
     """이어 쓰기 (#8)"""
     # 부모 문장을 잠그고 읽음 → 판단하는 동안 다른 요청(삭제·신고·끝맺기)이 끼어들지 못함
-    parent = _locked(db, parent_id)
+    parent = locked(db, parent_id)
     if parent.status == "deleted":
         raise api_error(409, "PARENT_DELETED", "삭제된 문장 뒤에는 이어 쓸 수 없어요")
     if parent.status == "folded":
@@ -290,12 +279,26 @@ def delete_sentence(db: Session, user: User, sentence_id: int) -> str:
     - 첫 문장은 이어진 문장이 하나라도 있으면 아예 지울 수 없음 (지우면 이야기가 통째로 사라지므로)
     돌려주는 값: "removed"(사라짐) 또는 "deleted"(자리만 남음)
 
-    끝 표시(D-105)는 지우기에 끼어들지 않는다 — 끝맺은 문장도 쓴 사람이 지울 수 있다
+    끝 표시(D-105)는 지우기에 끼어들지 않는다 — 끝맺은 문장도 쓴 사람이 지울 수 있다.
+    도서관에 펴낸 책의 문장(locked_at)은 다르다 — 아래 참고 (D-107)
     """
     # 판단하는 동안 누가 이어 쓰지 못하게 문장을 잠그고 읽음 (이어 쓰기도 같은 줄을 잠금)
-    sentence = _locked(db, sentence_id)
+    sentence = locked(db, sentence_id)
     if sentence.status == "deleted":
         raise api_error(409, "ALREADY_DELETED", "이미 지운 문장이에요")
+    if sentence.locked_at is not None:
+        # 책이 된 가지의 문장은 누구도 지울 수 없다 (쓴 사람도) — 지우면 도서관의 책이 바뀐다.
+        # 누가 눌렀는지보다 먼저 보는 까닭: 이것은 "내 문장인가"가 아니라 **그 문장의 처지**다.
+        #
+        # 다만 **신고로 가리는 일(folded)은 이 잠금을 비켜 간다** (D-107):
+        # 펴낸 책 안이라도 위험한 글은 가려야 한다 → 안전이 먼저.
+        # 가리기는 지우기와 다른 길(services/reports.py)로 가므로 이 막음에 걸리지 않고,
+        # 자리와 길이는 그대로 둔 채 글자만 "신고 처리된 문장입니다."로 바뀐다
+        raise api_error(
+            409,
+            "SENTENCE_LOCKED",
+            "도서관에 펴낸 책에 담긴 문장이에요. 책이 바뀌지 않도록 지울 수 없어요",
+        )
     if sentence.author_id != user.id:
         raise api_error(403, "NOT_MY_SENTENCE", "내가 쓴 문장만 지울 수 있어요")
 
@@ -318,7 +321,7 @@ def end_branch(db: Session, user: User, sentence_id: int) -> SentenceOut:
     그 가지는 완결된 소설이 된다. 다른 가지는 그대로 자라고 이야기 전체는 닫히지 않는다
     """
     # 판단하는 동안 누가 이어 쓰거나 지우지 못하게 문장을 잠그고 읽음 (그 둘도 같은 줄을 잠금)
-    sentence = _locked(db, sentence_id)
+    sentence = locked(db, sentence_id)
     story = db.get(Story, sentence.story_id)
     # 문장을 쓴 작가와 이야기를 시작한 작가만. 이야기 관리자는 못 한다
     # (관리자가 하는 일은 커뮤니티 글 고정·해제뿐, D-91)
@@ -359,9 +362,17 @@ def reopen_branch(db: Session, user: User, sentence_id: int) -> SentenceOut:
     표시한 사람 **또는** 이야기를 시작한 작가. 창시자에게도 열어 두는 까닭:
     표시한 사람이 나중에 탈퇴하면 그 가지를 아무도 되돌릴 수 없게 되므로
     """
-    sentence = _locked(db, sentence_id)
+    sentence = locked(db, sentence_id)
     if sentence.ended_at is None:
         raise api_error(409, "NOT_ENDED", "끝맺지 않은 문장이에요")
+    if sentence.locked_at is not None:
+        # 도서관이 "완결된 이야기 한 편"이라며 내건 책의 끝이다 → 끝 표시를 거두면
+        # 그 뒤로 이어 쓸 수 있게 되어, 책은 그대로인데 원본 갈래만 자라난다 (D-107)
+        raise api_error(
+            409,
+            "ENDING_LOCKED",
+            "도서관에 펴낸 책의 끝이에요. 되돌리면 책과 이야기가 달라져서 거둘 수 없어요",
+        )
     story = db.get(Story, sentence.story_id)
     if user.id not in (sentence.ended_by_id, story.creator_id):
         raise api_error(
@@ -379,14 +390,14 @@ def reopen_branch(db: Session, user: User, sentence_id: int) -> SentenceOut:
 def _notify_branch_writers(db: Session, user: User, sentence: Sentence) -> None:
     """끝맺은 가지에 문장을 쓴 작가 모두에게 "이 가지가 끝났어요" (D-105)
 
-    가지 = 첫 문장부터 이 문장까지의 길 → 경로를 구하는 그 재귀 CTE(_path_cte)를 그대로 쓴다.
+    가지 = 첫 문장부터 이 문장까지의 길 → 경로를 구하는 그 질의(branches.path_ids)를 그대로 쓴다.
     작가 번호를 겹치지 않게(distinct) 모으므로 한 사람이 그 가지에 몇 문장을 썼든 알림은 한 줄.
     표시한 사람·그 종류를 끈 사람·탈퇴한 계정은 문(notify)이 걸러 주므로 여기서 다시 보지 않음
     """
     writers = db.scalars(
         select(Sentence.author_id)
         .where(
-            Sentence.id.in_(select(_path_cte(sentence.id).c.id)),
+            Sentence.id.in_(branches.path_ids(sentence.id)),
             # 숨김(removed) 문장은 없는 문장 → 그 작가는 이 가지에 쓴 적이 없는 것과 같다
             Sentence.status != "removed",
         )
@@ -403,10 +414,11 @@ def _notify_branch_writers(db: Session, user: User, sentence: Sentence) -> None:
         )
 
 
-def _locked(db: Session, sentence_id: int) -> Sentence:
+def locked(db: Session, sentence_id: int) -> Sentence:
     """문장 한 줄을 잠그고 읽음 (없거나 숨김이면 404)
 
-    이어 쓰기·지우기·끝맺기가 **같은 줄**을 잠근다 → 셋이 동시에 들어와도 서로 끼어들지 못함
+    이어 쓰기·지우기·끝맺기·펴내기 제안이 **같은 줄**을 잠근다
+    → 넷이 동시에 들어와도 서로 끼어들지 못함 (펴내기는 services/books.py, D-107)
     """
     sentence = db.scalar(select(Sentence).where(Sentence.id == sentence_id).with_for_update())
     if sentence is None or sentence.status == "removed":

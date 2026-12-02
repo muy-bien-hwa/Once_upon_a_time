@@ -9,10 +9,12 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-# 알림 아홉 가지 (D-104, D-105)
+# 알림 열한 가지 (D-104, D-105, D-107)
 NotificationKind = Literal[
     "sentence_continued",
     "branch_ended",
+    "book_vote_opened",
+    "book_published",
     "sentence_up",
     "post_up",
     "post_comment",
@@ -54,6 +56,10 @@ class NotificationOut(BaseModel):
     # 한 줄에 붙여 보여 줄 글자 (문장 본문 · 글 제목 · 댓글 내용)
     # 대상이 지워졌거나 접혔으면 null — 그 대상의 화면이 따르는 규칙과 같게 (D-69, 약관 26조)
     preview: str | None
+    # 펴내기 투표가 열렸다는 알림에만 채워지는 수 — 그 가지에 있는 "삭제된 문장" 자리 수 (D-107)
+    # 찬성을 누르기 전에 **구멍이 몇 개인 책인지** 알 수 있어야 하므로 (PM 결정).
+    # 다른 종류에서는 늘 null (알림 표에 적어 두는 값이 아니라 읽을 때 세는 값, notifications.py)
+    deleted_count: int | None
 
 
 class NotificationListOut(BaseModel):

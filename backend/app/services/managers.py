@@ -22,7 +22,7 @@ def list_authors(db: Session, story_id: int, user_id: int | None = None) -> Stor
     순서: 창시자(금색 만년필) → 관리자(은색 만년필) → 많이 쓴 순 (PM 결정 2026-10-15)
     """
     story, _ = find_visible_story(db, story_id)
-    manager_ids = _manager_ids(db, story_id)
+    appointed = manager_ids(db, story_id)
 
     rows = db.execute(
         select(User.id, func.coalesce(User.nickname, users.WITHDRAWN), func.count(Sentence.id))
@@ -38,7 +38,7 @@ def list_authors(db: Session, story_id: int, user_id: int | None = None) -> Stor
             nickname=nickname,
             sentence_count=count,
             is_creator=author_id == story.creator_id,
-            is_manager=author_id in manager_ids,
+            is_manager=author_id in appointed,
         )
         for author_id, nickname, count in rows
     ]
@@ -46,7 +46,7 @@ def list_authors(db: Session, story_id: int, user_id: int | None = None) -> Stor
     return StoryAuthorsOut(
         items=items,
         can_appoint=user_id is not None and user_id == story.creator_id,
-        can_pin=_can_pin(story, manager_ids, user_id),
+        can_pin=_can_pin(story, appointed, user_id),
     )
 
 
@@ -88,7 +88,7 @@ def can_pin(db: Session, story_id: int, user_id: int | None) -> bool:
     story = db.get(Story, story_id)
     if story is None:
         return False
-    return _can_pin(story, _manager_ids(db, story_id), user_id)
+    return _can_pin(story, manager_ids(db, story_id), user_id)
 
 
 def require_pin_permission(db: Session, story_id: int, user_id: int) -> None:
@@ -98,11 +98,12 @@ def require_pin_permission(db: Session, story_id: int, user_id: int) -> None:
         )
 
 
-def _can_pin(story: Story, manager_ids: set[int], user_id: int | None) -> bool:
-    return user_id is not None and (user_id == story.creator_id or user_id in manager_ids)
+def _can_pin(story: Story, appointed: set[int], user_id: int | None) -> bool:
+    return user_id is not None and (user_id == story.creator_id or user_id in appointed)
 
 
-def _manager_ids(db: Session, story_id: int) -> set[int]:
+def manager_ids(db: Session, story_id: int) -> set[int]:
+    """그 이야기의 관리자들 (펴내기 제안 권한·투표 명단도 이것을 쓴다, D-107)"""
     return set(
         db.scalars(select(StoryManager.user_id).where(StoryManager.story_id == story_id)).all()
     )

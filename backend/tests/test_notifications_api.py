@@ -140,10 +140,11 @@ def switch(client, kind: str, enabled: bool):
 # ── 종류 표 ──
 
 
-def test_the_schema_knows_exactly_the_nine_kinds():
+def test_the_schema_knows_exactly_the_eleven_kinds():
     """스키마의 종류 목록과 규칙 표가 어긋나면, 쌓긴 쌓이는데 화면이 받지 못하는 알림이 생긴다"""
     assert set(NotificationKind.__args__) == set(KINDS)
-    assert len(KINDS) == 9
+    # 아홉에서 열하나로 — 펴내기 투표가 열렸다 · 책이 되었다 (D-107)
+    assert len(KINDS) == 11
 
 
 def test_the_filter_groups_hold_every_kind():
@@ -153,13 +154,16 @@ def test_the_filter_groups_hold_every_kind():
 
 
 def test_defaults_are_on_except_post_up_and_manager_appointed(client):
-    """기본값은 코드에 있고(저장된 줄 없음), 화면은 아홉 줄을 모두 받는다"""
+    """기본값은 코드에 있고(저장된 줄 없음), 화면은 열한 줄을 모두 받는다"""
     items = client.get("/api/me/notification-settings").json()["items"]
 
     assert {item["kind"]: item["enabled"] for item in items} == {
         "sentence_continued": True,
         # 가지가 끝났다 — 기본으로 켜짐 (D-105)
         "branch_ended": True,
+        # 펴내기 투표 둘 — 투표 권리를 알리는 알림이라 기본으로 켜짐 (D-107)
+        "book_vote_opened": True,
+        "book_published": True,
         "sentence_up": True,
         "post_up": False,
         "post_comment": True,
@@ -736,8 +740,8 @@ def test_a_choice_is_remembered_and_can_be_changed_back(client):
 
     assert enabled(turned_on) is True
     assert enabled(turned_off) is False
-    # 줄 수는 늘 아홉 (고른 적 없는 종류도 기본값으로 함께 보냄)
-    assert len(turned_off) == 9
+    # 줄 수는 늘 종류 수만큼 (고른 적 없는 종류도 기본값으로 함께 보냄)
+    assert len(turned_off) == len(KINDS)
 
 
 def test_the_inbox_needs_login(client):

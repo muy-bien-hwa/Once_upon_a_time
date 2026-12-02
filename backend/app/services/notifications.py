@@ -36,7 +36,7 @@ from app.schemas.notification import (
     NotificationSettingOut,
     NotificationSettingsOut,
 )
-from app.services import levels, users
+from app.services import branches, levels, users
 from app.services.profiles import score_where
 
 
@@ -48,7 +48,7 @@ class Kind:
     default: bool
 
 
-# 아홉 종류와 기본값 (D-104, D-105)
+# 열한 종류와 기본값 (D-104, D-105, D-107)
 # 기본값이 **코드에** 있으므로, 나중에 기본을 바꿀 때 저장된 설정 줄을 건드리지 않아도 된다
 # (직접 고른 사람은 고른 대로, 안 고른 사람은 새 기본값으로 — notification_settings 설명 참고)
 KINDS: dict[str, Kind] = {
@@ -56,6 +56,18 @@ KINDS: dict[str, Kind] = {
     "sentence_continued": Kind("sentence", True),
     # 내가 문장을 쓴 가지가 끝났다 → 가리키는 것은 **끝으로 표시된** 문장 (D-105)
     "branch_ended": Kind("sentence", True),
+    # ── 펴내기 (D-107) ──
+    # 묶음을 "문장"으로 둔 까닭: 둘 다 **내가 문장을 쓴 가지**에 일어난 일이고,
+    # 그 가지의 소식(branch_ended)이 이미 이 묶음에 있다 → 가지 소식을 찾는 사람이 보는 자리가 하나다.
+    # 묶음을 새로 만들면 알림함 거르개에 버튼이 하나 더 생겨 화면까지 바뀌는데,
+    # 늘어나는 것은 두 종류뿐이라 바꿈값이 맞지 않는다.
+    # 둘 다 기본으로 켬: 내가 쓴 글이 책이 되는 일에 대한 **투표 권리**를 알리는 알림이라,
+    # 못 보고 지나가면 그 사람의 표가 사라진다 (기본으로 꺼 둘 수 있는 종류가 아니다)
+    #
+    # 펴낼지 묻는 투표가 열렸다 → 가리키는 것은 가지의 **끝 문장** (그 번호로 가지 전체를 읽는다)
+    "book_vote_opened": Kind("sentence", True),
+    # 그 가지가 책이 되어 도서관에 들어갔다
+    "book_published": Kind("sentence", True),
     "sentence_up": Kind("up", True),
     # 커뮤니티 글 추천은 조용히 — 원하는 사람만 켠다 (D-104)
     "post_up": Kind("up", False),
@@ -190,8 +202,10 @@ def inbox(
         .limit(size)
     ).all()
 
+    holes = _holes(db, rows)
+
     return NotificationListOut(
-        items=[_to_out(row) for row in rows],
+        items=[_to_out(row, holes) for row in rows],
         page=page,
         size=size,
         total=total,
@@ -298,7 +312,28 @@ def set_setting(db: Session, user: User, kind: str, enabled: bool) -> Notificati
     return NotificationSettingOut(kind=kind, group=KINDS[kind].group, enabled=enabled)
 
 
-def _to_out(row: Row) -> NotificationOut:
+def _holes(db: Session, rows: list[Row]) -> dict[int, int]:
+    """이 쪽에 실린 펴내기 투표 알림마다 "그 가지에 있는 삭제된 문장 수" (D-107)
+
+    PM 결정: 투표가 열렸다는 알림은 **구멍이 몇 개인 책인지**를 함께 알려야 한다
+    (찬성을 누르기 전에 알아야 하는 수이므로).
+
+    알림 표에는 숫자를 담을 칸이 없고, 일부러 없다 — 본문·제목을 복사해 두지 않고 읽을 때
+    대상에서 가져오는 표다 (D-104). 숫자도 그 규칙을 따라 **읽을 때 센다**:
+    칸을 새로 만들어 적어 두면 그 뒤 문장이 더 지워졌을 때 알림만 옛 수를 말하게 된다.
+
+    줄마다 세면 알림 수만큼 질의가 늘어나므로, 이 쪽에 실린 가지를 **한 번에** 센다
+    (펴내기 알림이 한 줄도 없으면 질의도 나가지 않는다 → 보통 알림함은 예전과 같은 질의 수)
+    """
+    endings = [
+        row[0].sentence_id
+        for row in rows
+        if row[0].kind == "book_vote_opened" and row[0].sentence_id
+    ]
+    return {ending: stats.deleted for ending, stats in branches.stats(db, endings).items()}
+
+
+def _to_out(row: Row, holes: dict[int, int]) -> NotificationOut:
     found: Notification = row[0]
     preview, hidden = _preview(row)
     return NotificationOut(
@@ -319,6 +354,8 @@ def _to_out(row: Row) -> NotificationOut:
         post_id=found.post_id,
         comment_id=found.comment_id,
         preview=preview,
+        # 펴내기 투표 알림에만 붙는 수 (그 가지의 "삭제된 문장" 자리 수, D-107)
+        deleted_count=holes.get(found.sentence_id) if found.kind == "book_vote_opened" else None,
     )
 
 

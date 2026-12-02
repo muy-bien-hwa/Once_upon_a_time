@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.deps import CurrentAuthor, CurrentUser, DbSession, OptionalUser
+from app.schemas.book import BallotCreate, BookProposalOut
 from app.schemas.report import ReportCreate, ReportOut
 from app.schemas.sentence import (
     PathOut,
@@ -12,6 +13,7 @@ from app.schemas.sentence import (
     SentenceSort,
     VoteCreate,
 )
+from app.services import books as book_service
 from app.services import reports as report_service
 from app.services import sentences as sentence_service
 from app.services import votes as vote_service
@@ -64,6 +66,35 @@ def end_branch(sentence_id: int, db: DbSession, user: CurrentUser) -> SentenceOu
 def reopen_branch(sentence_id: int, db: DbSession, user: CurrentUser) -> SentenceOut:
     """끝 표시 거두기 (D-105) — 이 문장 뒤를 다시 이어 쓸 수 있게 됨"""
     return sentence_service.reopen_branch(db, user, sentence_id)
+
+
+@router.post("/{sentence_id}/book-proposal", status_code=201)
+def propose_book(sentence_id: int, db: DbSession, user: CurrentUser) -> BookProposalOut:
+    """이 가지를 도서관에 펴낼지 묻는 투표 열기 (D-107)
+
+    주소가 문장 밑에 있는 까닭: 가지 하나는 그 **끝 문장**이 정한다 (D-105) →
+    읽기 화면이 이미 들고 있는 번호로 그대로 부를 수 있다.
+    낱말 주의: 펴내기·도서관이며 약관 20·21조의 "출판"(종이책)과는 다른 일이다
+    """
+    return book_service.propose(db, user, sentence_id)
+
+
+@router.get("/{sentence_id}/book-proposal")
+def get_book_proposal(sentence_id: int, db: DbSession, user: OptionalUser) -> BookProposalOut:
+    """그 가지의 가장 최근 펴내기 투표 (없으면 404) — 로그인 없이도 볼 수 있음
+
+    로그인했으면 "내가 투표할 수 있는지·어떻게 눌렀는지"도 함께.
+    창이 지난 투표는 **이 요청 안에서** 결정된다 (시계로 도는 일꾼이 없으므로, D-107)
+    """
+    return book_service.read_proposal(db, sentence_id, user_id=user.id if user else None)
+
+
+@router.put("/{sentence_id}/book-proposal/ballot")
+def cast_ballot(
+    sentence_id: int, data: BallotCreate, db: DbSession, user: CurrentUser
+) -> BookProposalOut:
+    """찬성·반대 누르기 (명단에 있는 사람만, 창이 닫히기 전에는 바꿀 수 있음, D-107)"""
+    return book_service.cast_ballot(db, user, sentence_id, data.approve)
 
 
 @router.put("/{sentence_id}/vote")
