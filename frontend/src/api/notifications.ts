@@ -1,9 +1,11 @@
 // 알림 (6-10) — 모두 로그인한 사람의 것만 (/api/me)
 import { apiGet, apiPost, apiPut } from './client.ts'
 
-// 알림 종류 여덟 가지 (백엔드와 같은 이름)
+// 알림 종류 아홉 가지 (백엔드와 같은 이름)
 export type NotificationKind =
   | 'sentence_continued'
+  // 내 문장이 담긴 갈래를 누가 끝맺음 (D-105)
+  | 'branch_ended'
   | 'sentence_up'
   | 'post_up'
   | 'post_comment'

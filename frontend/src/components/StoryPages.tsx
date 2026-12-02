@@ -76,6 +76,12 @@ export default function StoryPages({ items }: { items: Sentence[] }) {
                     {sentence.author_nickname ?? '탈퇴한 작가'}
                   </span>
                 )}
+                {/* 여기서 갈래가 끝났으면 여백에 작게 '끝' (D-105) — 책의 마지막 쪽처럼 */}
+                {sentence.ended && (
+                  <span className="ml-1.5 rounded bg-brand-50 px-1 font-sans text-[11px] font-medium text-brand-700 sm:shrink-0">
+                    끝
+                  </span>
+                )}
               </p>
             ))}
           </div>

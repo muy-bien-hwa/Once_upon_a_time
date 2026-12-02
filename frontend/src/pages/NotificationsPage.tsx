@@ -326,6 +326,8 @@ function targetOf(item: Notification): string | null {
   switch (item.kind) {
     case 'sentence_continued':
     case 'sentence_up':
+    // 끝맺은 문장으로 (D-105) — 그 문장이 갈래의 끝이라 거기서 완결된 이야기를 읽게 됨
+    case 'branch_ended':
       return item.sentence_id === null ? null : `/s/${item.sentence_id}`
     case 'post_up':
     case 'post_comment':

@@ -65,7 +65,7 @@ def fetch_sentences(
         .join(User, User.id == Sentence.author_id)
         .where(Sentence.status != "removed", *conditions)
     )
-    return [_to_out(row) for row in db.execute(stmt)]
+    return [_to_out(row, user_id) for row in db.execute(stmt)]
 
 
 def _my_vote(user_id: int | None):
@@ -165,10 +165,14 @@ def _path_cte(sentence_id: int):
     )
 
 
-def get_path(db: Session, sentence_id: int) -> PathOut:
-    """첫 문장부터 이 문장까지 (#6)"""
+def get_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathOut:
+    """첫 문장부터 이 문장까지 (#6)
+
+    보는 사람을 함께 받는 까닭: 끝맺기 버튼이 이 응답의 마지막 문장을 보고 그려지는데,
+    **내가 끝맺었는지**(ended_by_me)를 알아야 [되돌리기]를 누구에게 보일지 가를 수 있다 (D-105)
+    """
     ids = db.scalars(select(_path_cte(sentence_id).c.id)).all()
-    items = sorted(fetch_sentences(db, Sentence.id.in_(ids)), key=lambda s: s.depth)
+    items = sorted(fetch_sentences(db, Sentence.id.in_(ids), user_id=user_id), key=lambda s: s.depth)
     # 없는 문장이거나, 경로 중간에 숨김(removed) 문장이 있으면 404
     if not ids or len(items) != len(ids):
         raise _not_found()
@@ -455,7 +459,7 @@ def _sort_key(sort: SentenceSort, user_id: int | None) -> Callable[[SentenceOut]
     )
 
 
-def _to_out(row: Row) -> SentenceOut:
+def _to_out(row: Row, viewer_id: int | None = None) -> SentenceOut:
     sentence, nickname, up, down, children, mine, reported = row
     # 삭제된 문장·신고로 접힌 문장은 본문과 작성자를 보내지 않음 → 화면엔 문구만 (D-63·D-69)
     hidden = sentence.status in ("deleted", "folded")
@@ -479,6 +483,7 @@ def _to_out(row: Row) -> SentenceOut:
         # 가지 끝 표시 (D-105) — 가려진 문장이어도 끝인지는 숨기지 않음 (본문이 아니라 모양이므로)
         ended=sentence.ended_at is not None,
         ended_at=sentence.ended_at,
+        ended_by_me=viewer_id is not None and sentence.ended_by_id == viewer_id,
     )
 
 

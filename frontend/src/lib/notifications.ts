@@ -3,8 +3,11 @@ import type { NotificationGroup, NotificationKind } from '../api/notifications.t
 // 알림 문구 한 벌 (6-10) — 목록과 설정 창이 같은 말을 쓰도록 여기 모아 둠
 
 // 갈래 이름 — 목록의 거르개 버튼과 설정 창의 작은 제목에 같이 씀
+// sentence 갈래에는 '이어쓰기'와 '갈래 끝맺기'(D-105)가 함께 들어감 → 둘을 다 덮는 이름으로 바꿈
+// '이야기'는 쓰지 않음: D-106에서 작품 전체를 가리키는 말이 되었고 읽기 화면의 탭 이름이기도 해서,
+// 여기서 또 쓰면 같은 말이 세 가지를 뜻하게 됨. 두 알림 모두 '내 문장'에 생긴 일이라 '문장'으로
 export const GROUP_LABELS: Record<NotificationGroup, string> = {
-  sentence: '이어쓰기',
+  sentence: '문장',
   up: '추천',
   forum: '커뮤니티',
   report: '신고',
@@ -18,6 +21,7 @@ export const GROUP_ORDER: NotificationGroup[] = ['sentence', 'up', 'forum', 'rep
 // (단계 오름·신고 처리에는 누가 없으므로 text 한 줄이 문장 전체)
 export const LINES: Record<NotificationKind, { actor: boolean; text: string }> = {
   sentence_continued: { actor: true, text: '님이 내 문장에 이어 썼어요' },
+  branch_ended: { actor: true, text: '님이 내 문장이 담긴 갈래를 끝맺었어요' },
   sentence_up: { actor: true, text: '님이 내 문장을 추천했어요' },
   post_up: { actor: true, text: '님이 내 글을 추천했어요' },
   post_comment: { actor: true, text: '님이 내 글에 댓글을 달았어요' },
@@ -30,6 +34,7 @@ export const LINES: Record<NotificationKind, { actor: boolean; text: string }> =
 // 설정 창의 스위치 이름 — "언제 알려 줄까" 하는 말로 적음 (kind 글자를 그대로 보여 주지 않음)
 export const SETTING_LABELS: Record<NotificationKind, string> = {
   sentence_continued: '내 문장에 누가 이어 썼을 때',
+  branch_ended: '내 문장이 담긴 갈래를 누가 끝맺었을 때',
   sentence_up: '내 문장이 추천받았을 때',
   post_up: '내 글이 추천받았을 때',
   post_comment: '내 글에 댓글이 달렸을 때',

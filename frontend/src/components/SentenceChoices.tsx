@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import type { Sentence, SentenceSort } from '../api/sentences.ts'
+import EndBranchButton from './EndBranchButton.tsx'
 import SentenceBox from './SentenceBox.tsx'
 import SentenceInput from './SentenceInput.tsx'
 
@@ -16,10 +17,20 @@ type Props = {
   sort: SentenceSort
   onSortChange: (sort: SentenceSort) => void
   dim: boolean
+  // 이야기(스토리)를 시작한 작가 — 끝맺기·되돌리기를 누가 볼지 가릴 때 씀 (D-105)
+  storyCreator?: string
 }
 
 // 가운데: 지금 문장 뒤에 이어진 문장들 + 이어 쓰기 (D-59·D-64)
-export default function SentenceChoices({ parent, items, sort, onSortChange, dim }: Props) {
+// 끝맺은 문장(D-105) 뒤에는 이어 쓰기 칸을 아예 두지 않음 — 서버도 PARENT_ENDED로 막음
+export default function SentenceChoices({
+  parent,
+  items,
+  sort,
+  onSortChange,
+  dim,
+  storyCreator,
+}: Props) {
   return (
     <>
       <div className="mb-3 flex items-center gap-2">
@@ -38,12 +49,30 @@ export default function SentenceChoices({ parent, items, sort, onSortChange, dim
         </select>
       </div>
 
-      {items.length === 0 ? (
+      {parent.ended ? (
+        // 끝맺은 문장: "멈춰 있어요" 자리에 끝났다는 한 줄 (D-105)
+        // 누가 표시했는지는 API가 알려 주지 않으므로 이름은 적지 않음
+        <div className="rounded-lg border border-dashed border-brand-600/40 bg-brand-50/60 p-8 text-center text-stone-600">
+          <p>이 문장에서 이야기 한 갈래가 끝났어요.</p>
+          <p className="mt-1 text-sm text-stone-500">
+            뒤로는 이어 쓸 수 없어요. 앞 문장으로 돌아가면 새 갈래를 틀 수 있습니다.
+          </p>
+          <div className="mt-3 flex justify-center">
+            <EndBranchButton sentence={parent} storyCreator={storyCreator} />
+          </div>
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">
           <p>이야기가 여기서 멈춰 있어요.</p>
           <p className="mt-1 text-sm">다음 문장을 쓰는 첫 작가가 되어 보세요.</p>
+          {/* 여기서 갈래를 끝맺을 수 있는 사람에게만 보임 (문장을 쓴 작가·이야기를 시작한 작가) */}
+          <div className="mt-3 flex justify-center">
+            <EndBranchButton sentence={parent} storyCreator={storyCreator} />
+          </div>
         </div>
-      ) : (
+      ) : null}
+
+      {items.length > 0 && (
         <ul className={`space-y-3 transition-opacity ${dim ? 'opacity-60' : ''}`}>
           {items.map((sentence, index) => (
             // 문장을 고르면 다음 선택지들이 차례로 나타남 (D-43 Motion)
@@ -60,7 +89,8 @@ export default function SentenceChoices({ parent, items, sort, onSortChange, dim
         </ul>
       )}
 
-      <SentenceInput parent={parent} />
+      {/* 끝맺은 문장 뒤에는 [여기에 이어 쓰기]를 내보이지 않음 (D-105) */}
+      {!parent.ended && <SentenceInput parent={parent} />}
     </>
   )
 }

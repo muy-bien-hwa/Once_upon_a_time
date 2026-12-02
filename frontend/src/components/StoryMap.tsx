@@ -67,6 +67,8 @@ type MapNodeData = {
   preview: string | null
   status: StoryMapNode['status']
   upCount: number
+  // 여기서 갈래가 끝났는지 (D-105) → 칸 아래에 굵은 밑줄 + 작은 '끝'
+  ended: boolean
   mark: Mark
   onSelect: (id: number) => void
 }
@@ -326,6 +328,7 @@ function buildGraph(
         preview: item.preview,
         status: item.status,
         upCount: item.up_count,
+        ended: item.ended,
         mark,
         onSelect,
       },
@@ -393,6 +396,11 @@ const MARK_FILL: Record<Mark, string> = {
 // 신고로 접힌 문장·지운 문장 = 이야기에 생긴 빈자리 → 점선 테두리에 흐린 바탕 (D-63·D-69)
 const HIDDEN_FILL = 'border border-dashed border-stone-300 bg-stone-100 text-stone-400'
 
+// 끝맺은 갈래의 칸 (D-105) — 칸 아래에 굵은 줄 하나를 깔아 "여기서 끝났다"를 멀리서도 알아보게
+// 색은 이미 쓰는 포인트 색의 진한 쪽 → 지금 읽는 칸(brand-600을 꽉 채운 칸) 위에서도 보이고,
+// 테두리·바탕은 건드리지 않으므로 지금 위치 강조(ring-2 + 꽉 찬 바탕)가 여전히 가장 세게 보임
+const ENDED_EDGE = 'bg-brand-700'
+
 function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
   const hidden = data.status !== 'active'
   const preview = data.preview ?? ''
@@ -411,18 +419,34 @@ function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
         type="button"
         onClick={() => data.onSelect(Number(id))}
         aria-current={data.mark === 'current' ? 'true' : undefined}
-        title={label}
-        className={`flex h-full w-full flex-col items-start justify-center gap-px rounded px-2 py-1.5 text-left text-[11px] leading-[1.4] ${
+        title={data.ended ? `${label} (갈래 끝)` : label}
+        className={`relative flex h-full w-full flex-col items-start justify-center gap-px rounded px-2 py-1.5 text-left text-[11px] leading-[1.4] ${
           hidden ? HIDDEN_FILL : MARK_FILL[data.mark]
         } ${MARK_RING[data.mark]}`}
       >
         <span className={`line-clamp-2 w-full ${hidden ? '' : 'font-serif'}`}>{label}</span>
-        {/* 추천 수는 가지의 무게 — 작게, 없으면 아예 안 나옴 */}
-        {data.upCount > 0 && (
-          <span className="flex shrink-0 items-center gap-0.5 text-[9px] tabular-nums opacity-70">
-            <CaretUp className="h-1.5 w-1.5" />
-            {data.upCount}
+        {/* 아래 줄: 끝 표시와 추천 수 — 둘 다 없으면 줄 자체가 안 나옴 */}
+        {(data.ended || data.upCount > 0) && (
+          <span className="flex shrink-0 items-center gap-1 text-[9px] tabular-nums opacity-70">
+            {data.ended && <span className="font-semibold">끝</span>}
+            {/* 추천 수는 가지의 무게 — 작게, 없으면 아예 안 나옴 */}
+            {data.upCount > 0 && (
+              <span className="flex items-center gap-0.5">
+                <CaretUp className="h-1.5 w-1.5" />
+                {data.upCount}
+              </span>
+            )}
           </span>
+        )}
+        {/* 칸 아래의 굵은 줄 = 갈래가 끝난 자리. 테두리 대신 따로 그려서
+            접힘·삭제 칸의 점선 테두리와 섞이지 않게 함 */}
+        {data.ended && (
+          <span
+            aria-hidden
+            className={`absolute inset-x-1 bottom-0 h-0.5 rounded-full ${
+              hidden ? 'bg-stone-400' : ENDED_EDGE
+            }`}
+          />
         )}
       </button>
       <Handle type="source" position={Position.Bottom} style={HANDLE} isConnectable={false} />

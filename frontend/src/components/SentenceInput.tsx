@@ -36,6 +36,10 @@ export default function SentenceInput({ parent }: { parent: Sentence }) {
     onError: () => setConfirming(false),
   })
 
+  // 끝맺은 문장 뒤에는 이 칸을 아예 내보이지 않음 (SentenceChoices에서 가림, D-105)
+  // 입력칸을 열어 둔 사이에 누가 갈래를 끝맺었다면 등록이 PARENT_ENDED로 막힘
+  // → 아래 write.isError 줄이 서버가 보낸 우리말 안내를 그대로 보여 줌
+
   // 접힌·삭제된 문장 뒤에는 이어 쓸 수 없음 (D-50·D-70)
   if (parent.status !== 'active') {
     return (

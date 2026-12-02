@@ -48,6 +48,9 @@ class SentenceOut(BaseModel):
     ended: bool
     # 끝맺은 때 / 끝이 아니면 null
     ended_at: datetime | None
+    # 내가 끝맺었는지 → 화면이 [되돌리기]를 누구에게 보일지 정하는 데 씀 (누가 끝맺었는지 자체는 안 보냄)
+    # 이게 없으면 화면은 "문장을 쓴 사람"에게 버튼을 보이게 되고, 남이 끝맺은 경우 눌러 봐야 거절을 받는다
+    ended_by_me: bool
 
 
 class SentenceListOut(BaseModel):

@@ -167,6 +167,8 @@ export default function SentenceReadPage() {
                       sort={sort}
                       onSortChange={setSort}
                       dim={childrenQuery.isPlaceholderData}
+                      // 끝맺기·되돌리기는 문장을 쓴 작가와 이야기를 시작한 작가에게만 (D-105)
+                      storyCreator={storyQuery.data?.creator_nickname}
                     />
                   )
                 ) : (

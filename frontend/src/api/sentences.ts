@@ -23,6 +23,12 @@ export type Sentence = {
   child_count: number
   // 내가 이 문장을 신고했는지 → 버튼이 "신고했어요"로 바뀜 (신고 수는 안 옴, D-93)
   reported_by_me: boolean
+  // 이 문장에서 가지(갈래)가 끝났는지 (D-105) → 화면에 끝 표시, 이어 쓰기 칸을 닫음
+  ended: boolean
+  // 끝맺은 때 / 끝이 아니면 null
+  ended_at: string | null
+  // 내가 끝맺었는지 — [되돌리기]를 누구에게 보일지 정할 때 씀 (누가 끝맺었는지 자체는 서버가 안 보냄)
+  ended_by_me: boolean
 }
 
 export type SentencePath = {
@@ -59,4 +65,15 @@ export function cancelVote(sentenceId: number) {
 // 내 문장 지우기 (F-09). "removed"(사라짐) 또는 "deleted"(자리만 남음)을 알려 줌
 export function deleteSentence(sentenceId: number) {
   return apiDelete<{ status: string }>(`/api/sentences/${sentenceId}`)
+}
+
+// 이 문장을 자기 가지의 끝으로 표시 / 표시 거두기 (F-22, D-105)
+// 둘 다 바뀐 문장을 돌려줌 (추천 누르기와 같은 모양) — 되돌릴 수 있는 일이라 둘이 짝
+export function endBranch(sentenceId: number) {
+  // 보낼 내용이 없는 POST는 빈 묶음으로 (알림 읽음 처리와 같은 모양)
+  return apiPost<Sentence>(`/api/sentences/${sentenceId}/ending`, {})
+}
+
+export function reopenBranch(sentenceId: number) {
+  return apiDelete<Sentence>(`/api/sentences/${sentenceId}/ending`)
 }

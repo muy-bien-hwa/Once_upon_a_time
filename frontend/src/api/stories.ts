@@ -20,6 +20,9 @@ export type Story = {
   max_depth: number
   // 커뮤니티 탭에 적는 글 개수 (F-17)
   post_count: number
+  // 끝맺은 갈래 수 = 이 이야기가 가진 결말 수 (D-105)
+  // 갈래마다 끝이 있을 수 있어 여러 개 — 0이어도 이야기는 계속 자람
+  ending_count: number
   created_at: string
 }
 
@@ -86,6 +89,10 @@ export type StoryMapNode = {
   preview: string | null
   // 추천만 센 수 (비추천은 빼지 않음) → 많이 추천받은 가지를 조금 굵게 그릴 때 씀
   up_count: number
+  // 여기서 가지가 끝났는지 (D-105) → 지도는 끝난 가지의 점을 다르게 그림
+  ended: boolean
+  // 끝맺은 때 / 끝이 아니면 null
+  ended_at: string | null
 }
 
 // 깊이 오름차순 → 같은 깊이는 번호 오름차순 = 부모가 항상 자식보다 먼저 옴

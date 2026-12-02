@@ -20,9 +20,12 @@ router = APIRouter(prefix="/api/sentences", tags=["sentences"])
 
 
 @router.get("/{sentence_id}/path")
-def get_path(sentence_id: int, db: DbSession) -> PathOut:
-    """첫 문장부터 이 문장까지 (#6) — 공유 주소 /s/{id} 화면이 씀"""
-    return sentence_service.get_path(db, sentence_id)
+def get_path(sentence_id: int, db: DbSession, user: OptionalUser) -> PathOut:
+    """첫 문장부터 이 문장까지 (#6) — 공유 주소 /s/{id} 화면이 씀
+
+    로그인은 필요 없지만, 로그인했으면 내가 끝맺은 문장인지도 함께 알려 줌 (D-105)
+    """
+    return sentence_service.get_path(db, sentence_id, user_id=user.id if user else None)
 
 
 @router.get("/{sentence_id}/children")

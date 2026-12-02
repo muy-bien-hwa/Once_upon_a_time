@@ -44,6 +44,12 @@ export default function StoryCard({ story }: { story: Story }) {
             {formatTimeAgo(story.created_at)}
           </time>
         </p>
+        {/* 끝맺은 갈래가 있을 때만 한 줄 더 (없으면 아무 말도 하지 않음, D-105) */}
+        {story.ending_count > 0 && (
+          <p className="mt-1.5 text-[13px] font-medium text-brand-700 tabular-nums">
+            완결된 갈래 {story.ending_count}개
+          </p>
+        )}
         <div className="mt-3 flex justify-center">
           <RecommendButton story={story} />
         </div>

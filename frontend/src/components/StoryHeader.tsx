@@ -52,6 +52,10 @@ export default function StoryHeader({ title, story, tab = 'story', sentenceId }:
         <Item label="작가" value={story && `${story.author_count}명`} />
         <Item label="최장" value={story && `${story.max_depth + 1}문장`} />
         <Item label="추천" value={story && `${story.recommend_count}`} />
+        {/* 끝맺은 갈래가 있을 때만 (0이면 칸을 두지 않음, D-105) */}
+        {story !== undefined && story.ending_count > 0 && (
+          <Item label="완결된 갈래" value={`${story.ending_count}개`} />
+        )}
       </dl>
     </header>
   )
