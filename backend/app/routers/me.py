@@ -166,7 +166,7 @@ def read_all_notifications(db: DbSession, user: CurrentUser) -> ReadAllOut:
 
 @router.get("/notification-settings")
 def my_notification_settings(db: DbSession, user: CurrentUser) -> NotificationSettingsOut:
-    """알림 설정 — 여덟 종류 전부 (고른 적 없는 것은 기본값, D-104)"""
+    """알림 설정 — 아홉 종류 전부 (고른 적 없는 것은 기본값, D-104)"""
     return notification_service.settings_of(db, user)
 
 

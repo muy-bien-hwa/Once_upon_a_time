@@ -149,20 +149,25 @@ def search_for_quote(db: Session, story_id: int, q: str, page: int = 1) -> Quote
     return QuoteCandidateListOut(items=items, page=page, size=size, total=total)
 
 
-def get_path(db: Session, sentence_id: int) -> PathOut:
-    """첫 문장부터 이 문장까지 (#6)
+def _path_cte(sentence_id: int):
+    """이 문장에서 시작해 부모를 따라 첫 문장까지 올라가는 재귀 CTE
 
-    재귀 CTE: 이 문장에서 시작해 부모를 따라 첫 문장까지 올라가며 id를 모음
+    한 가지(branch)가 무엇인지 정하는 길 → 읽기 화면(get_path)과 가지 끝 알림이
+    **같은 길**을 봐야 하므로 한 곳에만 둔다 (D-105)
     """
     path = (
         select(Sentence.id, Sentence.parent_id)
         .where(Sentence.id == sentence_id)
         .cte("path", recursive=True)
     )
-    path = path.union_all(
+    return path.union_all(
         select(Sentence.id, Sentence.parent_id).join(path, Sentence.id == path.c.parent_id)
     )
-    ids = db.scalars(select(path.c.id)).all()
+
+
+def get_path(db: Session, sentence_id: int) -> PathOut:
+    """첫 문장부터 이 문장까지 (#6)"""
+    ids = db.scalars(select(_path_cte(sentence_id).c.id)).all()
     items = sorted(fetch_sentences(db, Sentence.id.in_(ids)), key=lambda s: s.depth)
     # 없는 문장이거나, 경로 중간에 숨김(removed) 문장이 있으면 404
     if not ids or len(items) != len(ids):
@@ -192,6 +197,7 @@ def build_story_map(db: Session, story_id: int) -> StoryMapOut:
             Sentence.depth,
             Sentence.status,
             Sentence.content,
+            Sentence.ended_at,
             _up_count,
         )
         .where(Sentence.story_id == story_id)
@@ -201,7 +207,7 @@ def build_story_map(db: Session, story_id: int) -> StoryMapOut:
 
     kept: set[int] = set()
     items: list[StoryMapNode] = []
-    for sentence_id, parent_id, depth, status, content, up_count in rows:
+    for sentence_id, parent_id, depth, status, content, ended_at, up_count in rows:
         # 숨김(removed)은 아예 없는 문장이고, 그 아래 매달린 가지도 통째로 뺌
         # → 읽기 화면에서 길이 끊기는 모양(get_path)과 같게, 부모 없는 점이 지도에 떠 있지 않게
         if status == "removed" or (parent_id is not None and parent_id not in kept):
@@ -216,6 +222,9 @@ def build_story_map(db: Session, story_id: int) -> StoryMapOut:
                 # 삭제·접힌 문장은 본문을 내보내지 않음 (D-63·D-69) → 지도도 다른 화면과 같은 규칙
                 preview=None if status in ("deleted", "folded") else content[:MAP_PREVIEW_LENGTH],
                 up_count=up_count,
+                # 끝맺은 가지는 지도에서 다른 모양으로 그림 (D-105)
+                ended=ended_at is not None,
+                ended_at=ended_at,
             )
         )
     return StoryMapOut(items=items, total=len(items))
@@ -232,14 +241,15 @@ def list_children(
 
 def add_child(db: Session, user: User, parent_id: int, content: str) -> SentenceOut:
     """이어 쓰기 (#8)"""
-    # 부모 문장을 잠그고 읽음 → 판단하는 동안 다른 요청(삭제·신고)이 끼어들지 못함
-    parent = db.scalar(select(Sentence).where(Sentence.id == parent_id).with_for_update())
-    if parent is None or parent.status == "removed":
-        raise _not_found()
+    # 부모 문장을 잠그고 읽음 → 판단하는 동안 다른 요청(삭제·신고·끝맺기)이 끼어들지 못함
+    parent = _locked(db, parent_id)
     if parent.status == "deleted":
         raise api_error(409, "PARENT_DELETED", "삭제된 문장 뒤에는 이어 쓸 수 없어요")
     if parent.status == "folded":
         raise api_error(409, "PARENT_FOLDED", "신고 처리된 문장 뒤에는 이어 쓸 수 없어요")
+    if parent.ended_at is not None:
+        # 끝맺은 문장 뒤는 완결된 소설의 바깥 — 끝 표시를 거두면 다시 쓸 수 있다 (D-105)
+        raise api_error(409, "PARENT_ENDED", "여기서 가지가 끝났어요. 뒤에는 이어 쓸 수 없어요")
     limits.check_new_sentence(db, user, parent.story_id)
 
     # 이야기와 깊이는 요청으로 받지 않고 부모에서 계산 → 어긋날 수 없음
@@ -275,22 +285,17 @@ def delete_sentence(db: Session, user: User, sentence_id: int) -> str:
     - 있으면 "삭제된 문장" 자리만 남기고 뒷이야기는 유지(deleted)
     - 첫 문장은 이어진 문장이 하나라도 있으면 아예 지울 수 없음 (지우면 이야기가 통째로 사라지므로)
     돌려주는 값: "removed"(사라짐) 또는 "deleted"(자리만 남음)
+
+    끝 표시(D-105)는 지우기에 끼어들지 않는다 — 끝맺은 문장도 쓴 사람이 지울 수 있다
     """
     # 판단하는 동안 누가 이어 쓰지 못하게 문장을 잠그고 읽음 (이어 쓰기도 같은 줄을 잠금)
-    sentence = db.scalar(select(Sentence).where(Sentence.id == sentence_id).with_for_update())
-    if sentence is None or sentence.status == "removed":
-        raise _not_found()
+    sentence = _locked(db, sentence_id)
     if sentence.status == "deleted":
         raise api_error(409, "ALREADY_DELETED", "이미 지운 문장이에요")
     if sentence.author_id != user.id:
         raise api_error(403, "NOT_MY_SENTENCE", "내가 쓴 문장만 지울 수 있어요")
 
-    has_children = db.scalar(
-        select(_child.id)
-        .where(_child.parent_id == sentence.id, _child.status != "removed")
-        .limit(1)
-    )
-    if has_children is None:
+    if not _has_children(db, sentence.id):
         # 아무도 이어 쓰지 않음 → 흔적 없이 (첫 문장이면 이야기도 목록에서 사라짐, D-92)
         sentence.status = "removed"
     elif sentence.parent_id is None:
@@ -300,6 +305,119 @@ def delete_sentence(db: Session, user: User, sentence_id: int) -> str:
 
     db.commit()
     return sentence.status
+
+
+def end_branch(db: Session, user: User, sentence_id: int) -> SentenceOut:
+    """이 문장을 자기 가지의 끝으로 표시 (D-105)
+
+    이야기(스토리)는 갈라지므로 끝도 여러 개다 → 끝맺는 것은 **가지 하나**뿐이고,
+    그 가지는 완결된 소설이 된다. 다른 가지는 그대로 자라고 이야기 전체는 닫히지 않는다
+    """
+    # 판단하는 동안 누가 이어 쓰거나 지우지 못하게 문장을 잠그고 읽음 (그 둘도 같은 줄을 잠금)
+    sentence = _locked(db, sentence_id)
+    story = db.get(Story, sentence.story_id)
+    # 문장을 쓴 작가와 이야기를 시작한 작가만. 이야기 관리자는 못 한다
+    # (관리자가 하는 일은 커뮤니티 글 고정·해제뿐, D-91)
+    if user.id not in (sentence.author_id, story.creator_id):
+        raise api_error(
+            403,
+            "ENDING_NOT_ALLOWED",
+            "문장을 쓴 작가와 이야기를 시작한 작가만 끝맺을 수 있어요",
+        )
+    if sentence.ended_at is not None:
+        raise api_error(409, "ALREADY_ENDED", "이미 끝맺은 문장이에요")
+    if sentence.status != "active":
+        # 가려진 문장은 화면에 "신고 처리된 문장입니다."만 뜬다 → 그것을 끝으로 둔 가지는
+        # 완결된 소설이라 부를 수 없고, 나중에 도서관에 펴낼 수도 없다 (D-107)
+        raise api_error(
+            409,
+            "ENDING_NOT_READABLE",
+            "가려진 문장은 끝으로 삼을 수 없어요. 읽을 수 있는 문장이어야 해요",
+        )
+    if _has_children(db, sentence.id):
+        # 뒤에 이야기가 이어지고 있으면 끝이 아니다 → 끝 표시는 가지의 **잎**에만 붙는다
+        raise api_error(
+            409,
+            "ENDING_HAS_CHILDREN",
+            "뒤에 이어진 문장이 있어서 끝맺을 수 없어요. 가지의 마지막 문장만 끝맺을 수 있어요",
+        )
+
+    sentence.ended_at = datetime.now(UTC)
+    sentence.ended_by_id = user.id
+    _notify_branch_writers(db, user, sentence)
+    db.commit()
+    return get_sentence(db, sentence.id, user_id=user.id)
+
+
+def reopen_branch(db: Session, user: User, sentence_id: int) -> SentenceOut:
+    """끝 표시 거두기 (D-105) → 이 문장 뒤를 다시 이어 쓸 수 있게 됨
+
+    표시한 사람 **또는** 이야기를 시작한 작가. 창시자에게도 열어 두는 까닭:
+    표시한 사람이 나중에 탈퇴하면 그 가지를 아무도 되돌릴 수 없게 되므로
+    """
+    sentence = _locked(db, sentence_id)
+    if sentence.ended_at is None:
+        raise api_error(409, "NOT_ENDED", "끝맺지 않은 문장이에요")
+    story = db.get(Story, sentence.story_id)
+    if user.id not in (sentence.ended_by_id, story.creator_id):
+        raise api_error(
+            403,
+            "ENDING_REMOVE_NOT_ALLOWED",
+            "끝맺은 작가와 이야기를 시작한 작가만 되돌릴 수 있어요",
+        )
+
+    sentence.ended_at = None
+    sentence.ended_by_id = None
+    db.commit()
+    return get_sentence(db, sentence.id, user_id=user.id)
+
+
+def _notify_branch_writers(db: Session, user: User, sentence: Sentence) -> None:
+    """끝맺은 가지에 문장을 쓴 작가 모두에게 "이 가지가 끝났어요" (D-105)
+
+    가지 = 첫 문장부터 이 문장까지의 길 → 경로를 구하는 그 재귀 CTE(_path_cte)를 그대로 쓴다.
+    작가 번호를 겹치지 않게(distinct) 모으므로 한 사람이 그 가지에 몇 문장을 썼든 알림은 한 줄.
+    표시한 사람·그 종류를 끈 사람·탈퇴한 계정은 문(notify)이 걸러 주므로 여기서 다시 보지 않음
+    """
+    writers = db.scalars(
+        select(Sentence.author_id)
+        .where(
+            Sentence.id.in_(select(_path_cte(sentence.id).c.id)),
+            # 숨김(removed) 문장은 없는 문장 → 그 작가는 이 가지에 쓴 적이 없는 것과 같다
+            Sentence.status != "removed",
+        )
+        .distinct()
+    ).all()
+    for writer_id in writers:
+        notifications.notify(
+            db,
+            writer_id,
+            "branch_ended",
+            actor_id=user.id,
+            story_id=sentence.story_id,
+            sentence_id=sentence.id,
+        )
+
+
+def _locked(db: Session, sentence_id: int) -> Sentence:
+    """문장 한 줄을 잠그고 읽음 (없거나 숨김이면 404)
+
+    이어 쓰기·지우기·끝맺기가 **같은 줄**을 잠근다 → 셋이 동시에 들어와도 서로 끼어들지 못함
+    """
+    sentence = db.scalar(select(Sentence).where(Sentence.id == sentence_id).with_for_update())
+    if sentence is None or sentence.status == "removed":
+        raise _not_found()
+    return sentence
+
+
+def _has_children(db: Session, sentence_id: int) -> bool:
+    """뒤에 이어진 문장이 아직 있는지 (숨김(removed)은 없는 문장이라 세지 않음)"""
+    found = db.scalar(
+        select(_child.id)
+        .where(_child.parent_id == sentence_id, _child.status != "removed")
+        .limit(1)
+    )
+    return found is not None
 
 
 def order_sentences(
@@ -358,6 +476,9 @@ def _to_out(row: Row) -> SentenceOut:
         child_count=children,
         my_vote=mine,
         reported_by_me=reported,
+        # 가지 끝 표시 (D-105) — 가려진 문장이어도 끝인지는 숨기지 않음 (본문이 아니라 모양이므로)
+        ended=sentence.ended_at is not None,
+        ended_at=sentence.ended_at,
     )
 
 

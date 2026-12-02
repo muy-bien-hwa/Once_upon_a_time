@@ -39,6 +39,18 @@ _max_depth = (
     .where(Sentence.story_id == Story.id, Sentence.status != "removed")
     .scalar_subquery()
 )
+# 끝맺은 가지 수 = 이 이야기가 가진 결말 수 (D-105)
+# 이야기는 갈라지므로 결말도 여럿 → "완결 여부"가 아니라 **개수**를 센다.
+# 목록이 이미 돌리는 묶음 질의에 딸림 질의로 넣음 → 이야기가 몇 편이든 질의 수는 그대로
+_ending_count = (
+    select(func.count())
+    .where(
+        Sentence.story_id == Story.id,
+        Sentence.ended_at.is_not(None),
+        Sentence.status != "removed",
+    )
+    .scalar_subquery()
+)
 
 
 def _my_recommendation(user_id: int | None):
@@ -140,6 +152,7 @@ def _select_stories(user_id: int | None = None):
             _author_count,
             _max_depth,
             _post_count,
+            _ending_count,
             _my_recommendation(user_id),
         )
         .join(*_root_join)
@@ -159,6 +172,7 @@ def _to_out(row: Row) -> StoryOut:
         author_count,
         max_depth,
         post_count,
+        ending_count,
         mine,
     ) = row
     return StoryOut(
@@ -173,6 +187,7 @@ def _to_out(row: Row) -> StoryOut:
         author_count=author_count,
         max_depth=max_depth,
         post_count=post_count,
+        ending_count=ending_count,
         my_recommendation=mine,
         created_at=story.created_at,
     )

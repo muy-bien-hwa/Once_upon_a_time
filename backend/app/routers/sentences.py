@@ -48,6 +48,21 @@ def delete_sentence(sentence_id: int, db: DbSession, user: CurrentUser) -> dict[
     return {"status": sentence_service.delete_sentence(db, user, sentence_id)}
 
 
+@router.post("/{sentence_id}/ending")
+def end_branch(sentence_id: int, db: DbSession, user: CurrentUser) -> SentenceOut:
+    """가지 끝맺기 (D-105) — 첫 문장부터 여기까지가 완결된 소설이 됨
+
+    돌려주는 모양은 문장 하나와 같음 → 화면이 그 문장만 바꿔 끼우면 끝
+    """
+    return sentence_service.end_branch(db, user, sentence_id)
+
+
+@router.delete("/{sentence_id}/ending")
+def reopen_branch(sentence_id: int, db: DbSession, user: CurrentUser) -> SentenceOut:
+    """끝 표시 거두기 (D-105) — 이 문장 뒤를 다시 이어 쓸 수 있게 됨"""
+    return sentence_service.reopen_branch(db, user, sentence_id)
+
+
 @router.put("/{sentence_id}/vote")
 def set_vote(sentence_id: int, data: VoteCreate, db: DbSession, user: CurrentUser) -> SentenceOut:
     """추천·비추천 누르기 (F-07)"""

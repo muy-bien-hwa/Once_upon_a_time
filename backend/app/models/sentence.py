@@ -1,6 +1,9 @@
+from datetime import datetime
+
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -29,6 +32,9 @@ class Sentence(
             "parent_id IS NOT NULL OR status <> 'deleted'", name="root_not_deleted"
         ),  # 첫 문장은 삭제될 수 없음 (D-66)
         CheckConstraint(STATUS_CHECK, name="status_valid"),
+        CheckConstraint(  # 끝 표시는 "언제"와 "누가"가 한 쌍 (D-105) — 한쪽만 채워진 줄은 없음
+            "(ended_at IS NULL) = (ended_by_id IS NULL)", name="ending_pair"
+        ),
         Index("ix_sentences_parent_id", "parent_id"),  # 인덱스 만들기
         Index("ix_sentences_story_id_depth", "story_id", "depth"),
         Index("ix_sentences_author_id_story_id_created_at", "author_id", "story_id", "created_at"),
@@ -52,6 +58,17 @@ class Sentence(
     status: Mapped[str] = mapped_column(
         String(10), server_default="active"
     )  # 값을 안 주면 'active'
+
+    # ── 가지 끝 표시 (D-105) ──
+    # 이야기(스토리)는 갈라지므로 끝도 여러 개다. 작가는 **가지 하나**의 끝을 표시할 수 있고,
+    # 그 가지는 완결된 소설이 된다. 나머지 가지는 계속 자란다 (이야기 전체는 닫히지 않음).
+    # 둘 중 하나라도 비어 있지 않으면 = 이 문장이 자기 가지의 끝 (ending_pair 제약으로 늘 한 쌍)
+    #
+    # 곁테이블이 아니라 **칸**으로 둔 까닭: 이 표시는 문장 목록·이야기 지도·이야기 목록
+    # — 문장을 읽는 거의 모든 화면에서 함께 읽힌다. 곁테이블이면 그 화면마다 조인이 하나씩
+    # 더 붙고, 얻는 것은 "표시가 없는 문장의 빈 칸 두 개"뿐이라 바꿈값이 맞지 않는다
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_by_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"))
 
 
 class SentenceVote(CreatedAtMixin, Base):

@@ -48,12 +48,14 @@ class Kind:
     default: bool
 
 
-# 여덟 종류와 기본값 (D-104)
+# 아홉 종류와 기본값 (D-104, D-105)
 # 기본값이 **코드에** 있으므로, 나중에 기본을 바꿀 때 저장된 설정 줄을 건드리지 않아도 된다
 # (직접 고른 사람은 고른 대로, 안 고른 사람은 새 기본값으로 — notification_settings 설명 참고)
 KINDS: dict[str, Kind] = {
     # 내 문장을 누가 이어 썼다 → 가리키는 것은 **새로 쓰인** 문장
     "sentence_continued": Kind("sentence", True),
+    # 내가 문장을 쓴 가지가 끝났다 → 가리키는 것은 **끝으로 표시된** 문장 (D-105)
+    "branch_ended": Kind("sentence", True),
     "sentence_up": Kind("up", True),
     # 커뮤니티 글 추천은 조용히 — 원하는 사람만 켠다 (D-104)
     "post_up": Kind("up", False),
@@ -260,7 +262,7 @@ def purge(db: Session, user_id: int) -> int:
 
 
 def settings_of(db: Session, user: User) -> NotificationSettingsOut:
-    """알림 설정 화면 — 여덟 종류 전부, 고른 적 없는 것은 기본값으로"""
+    """알림 설정 화면 — 아홉 종류 전부, 고른 적 없는 것은 기본값으로"""
     chosen = dict(
         db.execute(
             select(NotificationSetting.kind, NotificationSetting.enabled).where(

@@ -44,6 +44,10 @@ class SentenceOut(BaseModel):
     child_count: int
     # 내가 이 문장을 신고했는지 → 버튼이 "신고했어요"로 바뀜 (신고 수는 안 보냄, D-93)
     reported_by_me: bool
+    # 이 문장이 자기 가지의 끝인지 (D-105) → 화면에 "완결" 표시, 이어 쓰기 칸을 닫음
+    ended: bool
+    # 끝맺은 때 / 끝이 아니면 null
+    ended_at: datetime | None
 
 
 class SentenceListOut(BaseModel):
@@ -78,6 +82,10 @@ class StoryMapNode(BaseModel):
     preview: str | None
     # 많이 추천받은 가지를 굵게 그리려고 — 추천만 셈 (비추천은 빼지 않음)
     up_count: int
+    # 여기서 가지가 끝났는지 (D-105) → 지도는 끝난 가지의 점을 다르게 그림
+    ended: bool
+    # 끝맺은 때 / 끝이 아니면 null
+    ended_at: datetime | None
 
 
 class StoryMapOut(BaseModel):

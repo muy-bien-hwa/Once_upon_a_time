@@ -9,9 +9,10 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-# 알림 여덟 가지 (D-104)
+# 알림 아홉 가지 (D-104, D-105)
 NotificationKind = Literal[
     "sentence_continued",
+    "branch_ended",
     "sentence_up",
     "post_up",
     "post_comment",
