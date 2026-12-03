@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import type { Sentence, SentenceSort } from '../api/sentences.ts'
+import BranchBookPanel from './BranchBookPanel.tsx'
 import EndBranchButton from './EndBranchButton.tsx'
 import SentenceBox from './SentenceBox.tsx'
 import SentenceInput from './SentenceInput.tsx'
@@ -19,6 +20,8 @@ type Props = {
   dim: boolean
   // 이야기(스토리)를 시작한 작가 — 끝맺기·되돌리기를 누가 볼지 가릴 때 씀 (D-105)
   storyCreator?: string
+  // 이 갈래가 도서관의 책이 되어 잠겼는지 (D-107) → 되돌리기를 내보이지 않음
+  locked?: boolean
 }
 
 // 가운데: 지금 문장 뒤에 이어진 문장들 + 이어 쓰기 (D-59·D-64)
@@ -30,6 +33,7 @@ export default function SentenceChoices({
   onSortChange,
   dim,
   storyCreator,
+  locked = false,
 }: Props) {
   return (
     <>
@@ -58,8 +62,10 @@ export default function SentenceChoices({
             뒤로는 이어 쓸 수 없어요. 앞 문장으로 돌아가면 새 갈래를 틀 수 있습니다.
           </p>
           <div className="mt-3 flex justify-center">
-            <EndBranchButton sentence={parent} storyCreator={storyCreator} />
+            <EndBranchButton sentence={parent} storyCreator={storyCreator} locked={locked} />
           </div>
+          {/* 끝맺은 갈래에만 따라붙는 칸 — 도서관에 올리기·투표·책 (D-107) */}
+          <BranchBookPanel sentence={parent} storyCreator={storyCreator} />
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-stone-500">

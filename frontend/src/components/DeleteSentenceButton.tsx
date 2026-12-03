@@ -10,12 +10,21 @@ type Props = {
   onDeleted?: (status: string) => void
   // 문장 박스 안에서는 작게, 책 페이지 위에서는 보통 크기
   small?: boolean
+  // 이 문장이 도서관의 책에 담겨 잠겼는지 (D-107)
+  // 잠긴 문장은 쓴 사람도 지울 수 없으므로(서버 SENTENCE_LOCKED) 버튼을 내보이지 않음
+  // → 까닭은 읽기 화면의 도서관 칸(BranchBookPanel)이 말해 줌
+  locked?: boolean
 }
 
 // 내가 쓴 문장 지우기 (F-09·D-92)
 // 뒤에 이어진 문장이 없으면 흔적 없이, 있으면 "삭제된 문장" 자리만 남음
 // 이어진 문장이 있는 첫 문장은 지울 수 없고, 눌렀을 때 그 이유를 알려 줌
-export default function DeleteSentenceButton({ sentence, onDeleted, small = false }: Props) {
+export default function DeleteSentenceButton({
+  sentence,
+  onDeleted,
+  small = false,
+  locked = false,
+}: Props) {
   const { data: me } = useMe()
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
@@ -37,7 +46,9 @@ export default function DeleteSentenceButton({ sentence, onDeleted, small = fals
 
   // 닉네임은 중복이 없으므로(D-84) 이름이 같으면 내가 쓴 문장
   const mine = me?.nickname != null && me.nickname === sentence.author_nickname
-  if (!mine || sentence.status !== 'active') return null
+  // locked prop = 이 갈래가 펴내졌다는 바깥 사정 / sentence.locked = 이 문장 자신이 잠겼다는 서버의 말
+  // 가지 가운데 문장은 바깥에서 알 길이 없으므로 서버가 보내 준 값이 있어야 한다 (D-107)
+  if (!mine || sentence.status !== 'active' || locked || sentence.locked) return null
 
   const isRoot = sentence.parent_id === null
   const hasChildren = sentence.child_count > 0

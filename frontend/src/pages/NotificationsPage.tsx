@@ -267,6 +267,13 @@ function NotificationRow({ item, onRead }: { item: Notification; onRead: () => v
             pointsAtText && <p className="mt-0.5 text-sm text-stone-400">지워졌거나 신고 처리된 글</p>
           )}
 
+          {/* 투표가 열렸다는 알림에만 — 찬반을 누르기 전에 알아야 하는 수 (D-107) */}
+          {item.deleted_count !== null && item.deleted_count > 0 && (
+            <p className="mt-0.5 text-xs text-down-600 tabular-nums">
+              지워져 빈 자리로 남는 문장 {item.deleted_count}개
+            </p>
+          )}
+
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
             <time dateTime={item.created_at} title={formatDate(item.created_at)}>
               {formatTimeAgo(item.created_at)}
@@ -328,6 +335,10 @@ function targetOf(item: Notification): string | null {
     case 'sentence_up':
     // 끝맺은 문장으로 (D-105) — 그 문장이 갈래의 끝이라 거기서 완결된 이야기를 읽게 됨
     case 'branch_ended':
+    // 펴내기 투표·책도 끝 문장이 가리키는 곳이 같음 (D-107)
+    // → 그 화면에서 갈래를 읽고 찬반을 누르거나 책으로 건너갈 수 있음
+    case 'book_vote_opened':
+    case 'book_published':
       return item.sentence_id === null ? null : `/s/${item.sentence_id}`
     case 'post_up':
     case 'post_comment':

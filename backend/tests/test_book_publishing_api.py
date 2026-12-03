@@ -545,6 +545,23 @@ def test_the_end_of_a_published_book_cannot_be_reopened(
     assert client.delete(f"/api/sentences/{branch['side']}/ending").status_code == 200
 
 
+def test_every_sentence_of_a_book_says_it_is_locked(client, acting, db_conn, db_session, branch):
+    """화면이 [삭제]를 안 내보내려면 **문장마다** 잠김을 알아야 한다 (D-107)
+
+    가지 가운데 문장도 잠기는데, 그건 바깥에서 알 길이 없다 →
+    끝 문장에서만 숨기면 가운데 문장에서는 눌러 봐야 거절을 받는다
+    """
+    publish(client, acting, db_conn, db_session, branch, branch["tail"])
+
+    acting(branch["writer"])
+    on_branch = client.get(f"/api/sentences/{branch['tail']}/path").json()["items"]
+    off_branch = client.get(f"/api/sentences/{branch['side']}/path").json()["items"]
+
+    assert [item["locked"] for item in on_branch] == [True] * len(on_branch)
+    # 옆 가지는 책에 안 들어갔으므로 그 끝은 잠기지 않는다 (첫 문장은 공통이라 잠김)
+    assert off_branch[-1]["locked"] is False
+
+
 def test_a_locked_sentence_cannot_be_deleted(client, acting, db_conn, db_session, branch):
     """쓴 사람도 못 지운다 — 지우면 도서관의 책이 바뀐다 (D-107)"""
     publish(client, acting, db_conn, db_session, branch, branch["tail"])

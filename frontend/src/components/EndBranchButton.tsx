@@ -9,12 +9,16 @@ type Props = {
   // 이야기(스토리)를 시작한 작가 — 그 사람도 끝맺고 되돌릴 수 있음 (D-105)
   // 아직 이야기 정보를 못 받았으면 undefined → 문장을 쓴 작가에게만 보임
   storyCreator?: string
+  // 이 갈래가 도서관의 책이 되어 잠겼는지 (D-107)
+  // 잠긴 갈래의 끝 표시는 누구도 거둘 수 없으므로(서버 ENDING_LOCKED) 버튼을 내보이지 않음
+  // → 왜 사라졌는지는 바로 아래 도서관 칸(BranchBookPanel)이 말해 줌
+  locked?: boolean
 }
 
 // 갈래 끝맺기 / 되돌리기 (F-22, D-105)
 // 이야기는 갈라지므로 끝도 여럿 — 끝맺는 것은 **가지 하나**이고, 다른 가지는 그대로 자람
 // 서버가 막는 일은 애초에 내보이지 않음: 잎(이어진 문장 0개)인 보이는 문장만 끝맺을 수 있음
-export default function EndBranchButton({ sentence, storyCreator }: Props) {
+export default function EndBranchButton({ sentence, storyCreator, locked = false }: Props) {
   const { data: me } = useMe()
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
@@ -43,6 +47,8 @@ export default function EndBranchButton({ sentence, storyCreator }: Props) {
   // → 서버가 보내 주는 ended_by_me로 가름. 안 그러면 남이 끝맺은 내 문장에 버튼이 떠서 눌러야 거절을 받음
   const allowed = sentence.ended ? sentence.ended_by_me || starter : mine || starter
   if (!allowed) return null
+  // 책이 된 갈래의 끝 표시는 아무도 거둘 수 없음 (D-107) → 누르면 거절당할 버튼을 두지 않음
+  if (locked) return null
 
   if (sentence.ended) {
     return (

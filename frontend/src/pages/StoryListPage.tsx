@@ -71,12 +71,16 @@ export default function StoryListPage() {
 
         <HotBoard />
 
-        <div className="mt-6 flex justify-center">
+        {/* 새 이야기 옆에 도서관 — 쓰는 길과 읽는 길을 같은 자리에 나란히 둠 (D-107) */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <Link
             to="/stories/new"
             className="btn btn-fold btn-lg btn-primary"
           >
             새 이야기
+          </Link>
+          <Link to="/library" className="btn btn-fold btn-lg">
+            도서관
           </Link>
         </div>
 

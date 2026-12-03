@@ -1,11 +1,15 @@
 // 알림 (6-10) — 모두 로그인한 사람의 것만 (/api/me)
 import { apiGet, apiPost, apiPut } from './client.ts'
 
-// 알림 종류 아홉 가지 (백엔드와 같은 이름)
+// 알림 종류 열한 가지 (백엔드와 같은 이름)
 export type NotificationKind =
   | 'sentence_continued'
   // 내 문장이 담긴 갈래를 누가 끝맺음 (D-105)
   | 'branch_ended'
+  // 내가 함께 쓴 갈래를 도서관에 올리자는 투표가 열림 (D-107) — 7일 안에 찬반을 누를 수 있음
+  | 'book_vote_opened'
+  // 그 갈래가 책이 되어 도서관에 들어감 (D-107)
+  | 'book_published'
   | 'sentence_up'
   | 'post_up'
   | 'post_comment'
@@ -38,6 +42,9 @@ export type Notification = {
   comment_id: number | null
   // 지워졌거나 가려진 글·문장이면 null (서버가 본문을 보내지 않음)
   preview: string | null
+  // 펴내기 투표가 열렸다는 알림에만 채워지는 수 — 그 갈래의 "삭제된 문장" 자리 수 (D-107)
+  // 찬성을 누르기 전에 구멍이 몇 개인 책인지 알 수 있어야 하므로 알림에도 함께 옴 (다른 종류는 null)
+  deleted_count: number | null
 }
 
 export type NotificationList = {

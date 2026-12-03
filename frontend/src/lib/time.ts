@@ -23,6 +23,18 @@ export function formatTimeAgo(iso: string, now: Date = new Date()): string {
   return formatDate(iso)
 }
 
+// 앞으로 남은 시간 — 펴내기 투표가 닫히기까지 (D-107)
+// 지난 시각을 받아도 "곧 닫혀요"라고만 함: 창이 지난 투표는 누군가 읽는 순간 결정되므로
+// 아직 목록에 남아 있는 것이고, 음수 시간을 보여 주면 거짓말이 됨
+export function formatTimeLeft(iso: string, now: Date = new Date()): string {
+  const diff = new Date(iso).getTime() - now.getTime()
+
+  if (diff <= 0) return '곧 닫혀요'
+  if (diff < HOUR) return `${Math.max(1, Math.floor(diff / MINUTE))}분 남음`
+  if (diff < DAY) return `${Math.floor(diff / HOUR)}시간 남음`
+  return `${Math.floor(diff / DAY)}일 남음`
+}
+
 // 가입한 날이 1일째 (마이페이지 "238일째")
 export function daysSince(iso: string, now: Date = new Date()): number {
   return Math.floor((now.getTime() - new Date(iso).getTime()) / DAY) + 1

@@ -4,8 +4,10 @@ import { OPERATION } from './content/operation.ts'
 import { PRIVACY } from './content/privacy.ts'
 import { TERMS } from './content/terms.ts'
 import AuthorPage from './pages/AuthorPage.tsx'
+import BookPage from './pages/BookPage.tsx'
 import ForumRedirectPage from './pages/ForumRedirectPage.tsx'
 import LegalPage from './pages/LegalPage.tsx'
+import LibraryPage from './pages/LibraryPage.tsx'
 import LevelsPage from './pages/LevelsPage.tsx'
 import ForumPostPage from './pages/ForumPostPage.tsx'
 import MyPage from './pages/MyPage.tsx'
@@ -31,6 +33,9 @@ export default function App() {
         <Route path="/stories/:storyId/forum" element={<ForumRedirectPage />} />
         <Route path="/stories/:storyId/forum/new" element={<NewPostPage />} />
         <Route path="/forum/posts/:postId" element={<ForumPostPage />} />
+        {/* 도서관 (D-107) — 책꽂이·펴내기 투표는 한 화면의 두 칸이라 주소도 ?tab= 하나로 */}
+        <Route path="/library" element={<LibraryPage />} />
+        <Route path="/library/books/:bookId" element={<BookPage />} />
         <Route path="/nickname" element={<NicknamePage />} />
         <Route path="/me" element={<MyPage />} />
         <Route path="/me/sentences" element={<MySentencesPage />} />

@@ -69,6 +69,8 @@ type MapNodeData = {
   upCount: number
   // 여기서 갈래가 끝났는지 (D-105) → 칸 아래에 굵은 밑줄 + 작은 '끝'
   ended: boolean
+  // 그 갈래가 도서관의 책인지 (D-107) → 같은 밑줄을 두 줄로, 작은 글자는 '도서관'
+  published: boolean
   mark: Mark
   onSelect: (id: number) => void
 }
@@ -89,10 +91,14 @@ type Graph = {
 export default function StoryMap({
   storyId,
   currentId,
+  publishedEndingId,
 }: {
   storyId: number
   // 지금 읽고 있는 문장 — 주소가 망가졌을 때는 없을 수 있음
   currentId?: number
+  // 책이 된 갈래의 끝 문장 (D-107). 읽기 화면이 지금 갈래에 대해서만 알려 줄 수 있으므로
+  // 지도는 **지금 읽는 갈래**의 책 표시만 그린다 (다른 갈래의 책은 도서관에서 볼 수 있음)
+  publishedEndingId?: number
 }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -141,8 +147,11 @@ export default function StoryMap({
   )
 
   const graph = useMemo(
-    () => (mapQuery.data ? buildGraph(mapQuery.data.items, currentId, select) : null),
-    [mapQuery.data, currentId, select],
+    () =>
+      mapQuery.data
+        ? buildGraph(mapQuery.data.items, currentId, select, publishedEndingId)
+        : null,
+    [mapQuery.data, currentId, select, publishedEndingId],
   )
 
   return (
@@ -244,6 +253,7 @@ function buildGraph(
   items: StoryMapNode[],
   currentId: number | undefined,
   onSelect: (id: number) => void,
+  publishedEndingId?: number,
 ): Graph {
   const indexById = new Map<number, number>()
   for (let index = 0; index < items.length; index += 1) indexById.set(items[index].id, index)
@@ -329,6 +339,7 @@ function buildGraph(
         status: item.status,
         upCount: item.up_count,
         ended: item.ended,
+        published: item.id === publishedEndingId,
         mark,
         onSelect,
       },
@@ -411,6 +422,12 @@ function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
       : '삭제된 문장'
     : // 서버가 20자에서 자름 → 딱 20자면 뒤에 더 있다는 뜻
       `${preview}${preview.length >= PREVIEW_LENGTH ? '…' : ''}`
+  // 꼬리표 한 줄로 끝·책을 함께 알려 줌 (칸 안의 작은 글자는 멀리서는 읽히지 않으므로)
+  const title = data.published
+    ? `${label} (도서관의 책)`
+    : data.ended
+      ? `${label} (갈래 끝)`
+      : label
 
   return (
     <>
@@ -419,7 +436,7 @@ function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
         type="button"
         onClick={() => data.onSelect(Number(id))}
         aria-current={data.mark === 'current' ? 'true' : undefined}
-        title={data.ended ? `${label} (갈래 끝)` : label}
+        title={title}
         className={`relative flex h-full w-full flex-col items-start justify-center gap-px rounded px-2 py-1.5 text-left text-[11px] leading-[1.4] ${
           hidden ? HIDDEN_FILL : MARK_FILL[data.mark]
         } ${MARK_RING[data.mark]}`}
@@ -428,7 +445,9 @@ function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
         {/* 아래 줄: 끝 표시와 추천 수 — 둘 다 없으면 줄 자체가 안 나옴 */}
         {(data.ended || data.upCount > 0) && (
           <span className="flex shrink-0 items-center gap-1 text-[9px] tabular-nums opacity-70">
-            {data.ended && <span className="font-semibold">끝</span>}
+            {data.ended && (
+              <span className="font-semibold">{data.published ? '도서관' : '끝'}</span>
+            )}
             {/* 추천 수는 가지의 무게 — 작게, 없으면 아예 안 나옴 */}
             {data.upCount > 0 && (
               <span className="flex items-center gap-0.5">
@@ -444,6 +463,16 @@ function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
           <span
             aria-hidden
             className={`absolute inset-x-1 bottom-0 h-0.5 rounded-full ${
+              hidden ? 'bg-stone-400' : ENDED_EDGE
+            }`}
+          />
+        )}
+        {/* 책이 된 갈래는 같은 밑줄을 한 줄 더 (덮인 책등처럼) — 색·테두리는 그대로라
+            지금 읽는 칸의 강조(꽉 찬 바탕 + ring-2)를 이기지 않음 (D-107) */}
+        {data.published && (
+          <span
+            aria-hidden
+            className={`absolute inset-x-2 bottom-[3px] h-px rounded-full ${
               hidden ? 'bg-stone-400' : ENDED_EDGE
             }`}
           />

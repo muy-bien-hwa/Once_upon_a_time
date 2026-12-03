@@ -22,6 +22,8 @@ export const GROUP_ORDER: NotificationGroup[] = ['sentence', 'up', 'forum', 'rep
 export const LINES: Record<NotificationKind, { actor: boolean; text: string }> = {
   sentence_continued: { actor: true, text: '님이 내 문장에 이어 썼어요' },
   branch_ended: { actor: true, text: '님이 내 문장이 담긴 갈래를 끝맺었어요' },
+  book_vote_opened: { actor: true, text: '님이 내 문장이 담긴 갈래를 도서관에 올리자고 했어요' },
+  book_published: { actor: false, text: '내 문장이 담긴 갈래가 도서관의 책이 되었어요' },
   sentence_up: { actor: true, text: '님이 내 문장을 추천했어요' },
   post_up: { actor: true, text: '님이 내 글을 추천했어요' },
   post_comment: { actor: true, text: '님이 내 글에 댓글을 달았어요' },
@@ -35,6 +37,8 @@ export const LINES: Record<NotificationKind, { actor: boolean; text: string }> =
 export const SETTING_LABELS: Record<NotificationKind, string> = {
   sentence_continued: '내 문장에 누가 이어 썼을 때',
   branch_ended: '내 문장이 담긴 갈래를 누가 끝맺었을 때',
+  book_vote_opened: '내 문장이 담긴 갈래를 도서관에 올리자는 투표가 열렸을 때',
+  book_published: '내 문장이 담긴 갈래가 도서관의 책이 되었을 때',
   sentence_up: '내 문장이 추천받았을 때',
   post_up: '내 글이 추천받았을 때',
   post_comment: '내 글에 댓글이 달렸을 때',

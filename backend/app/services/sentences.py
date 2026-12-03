@@ -496,6 +496,7 @@ def _to_out(row: Row, viewer_id: int | None = None) -> SentenceOut:
         ended=sentence.ended_at is not None,
         ended_at=sentence.ended_at,
         ended_by_me=viewer_id is not None and sentence.ended_by_id == viewer_id,
+        locked=sentence.locked_at is not None,
     )
 
 

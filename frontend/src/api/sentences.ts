@@ -29,6 +29,8 @@ export type Sentence = {
   ended_at: string | null
   // 내가 끝맺었는지 — [되돌리기]를 누구에게 보일지 정할 때 씀 (누가 끝맺었는지 자체는 서버가 안 보냄)
   ended_by_me: boolean
+  // 도서관에 펴낸 책에 담긴 문장인지 (D-107) — 갈래 가운데 문장도 잠기므로 여기서 받아야 한다
+  locked: boolean
 }
 
 export type SentencePath = {

@@ -11,6 +11,7 @@ import ReportButton from '../components/ReportButton.tsx'
 import SentenceChoices from '../components/SentenceChoices.tsx'
 import StoryPages from '../components/StoryPages.tsx'
 import StoryHeader, { type StoryTab } from '../components/StoryHeader.tsx'
+import { useBranchProposal } from '../lib/useBookProposal.ts'
 
 // 작은지도(미니맵)는 가지를 그리는 라이브러리(React Flow)를 쓰므로 무거움 (F-16, PM 결정 2026-11-26)
 // → 작은지도 탭을 열지 않은 사람은 내려받지 않도록 따로 떼어 둠 (lazy + Suspense)
@@ -77,6 +78,11 @@ export default function SentenceReadPage() {
     // 정렬을 바꾸는 동안 이전 목록을 그대로 보여줌
     placeholderData: keepPreviousData,
   })
+  // 끝맺은 문장이면 이 갈래의 펴내기 투표도 함께 봄 (D-107)
+  // 책이 된 갈래는 잠김 → 되돌리기·삭제 버튼을 내보이지 않고, 작은지도에도 표시함
+  // (같은 열쇠를 도서관 칸(BranchBookPanel)도 쓰므로 서버에는 한 번만 묻는다)
+  const branchBook = useBranchProposal(current)
+  const published = branchBook.data?.book_id != null
 
   return (
     <main className="min-h-screen bg-paper px-4 py-6 sm:px-6">
@@ -134,6 +140,7 @@ export default function SentenceReadPage() {
                     )}
                     <DeleteSentenceButton
                       sentence={current!}
+                      locked={published}
                       onDeleted={() => {
                         // 지운 문장 자리에 머무르지 않도록 앞 문장(없으면 목록)으로
                         const parentId = current!.parent_id
@@ -169,6 +176,8 @@ export default function SentenceReadPage() {
                       dim={childrenQuery.isPlaceholderData}
                       // 끝맺기·되돌리기는 문장을 쓴 작가와 이야기를 시작한 작가에게만 (D-105)
                       storyCreator={storyQuery.data?.creator_nickname}
+                      // 책이 된 갈래는 되돌릴 수 없음 (D-107)
+                      locked={published}
                     />
                   )
                 ) : (
@@ -206,6 +215,8 @@ export default function SentenceReadPage() {
                           <StoryMap
                             storyId={pathQuery.data.story.id}
                             currentId={validId ? id : undefined}
+                            // 지금 읽는 갈래가 책이면 지도에도 그렇게 적음 (D-107)
+                            publishedEndingId={published && validId ? id : undefined}
                           />
                         </Suspense>
                       </div>
