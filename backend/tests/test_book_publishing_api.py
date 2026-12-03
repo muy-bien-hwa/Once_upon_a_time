@@ -171,6 +171,79 @@ def publish(client, acting, db_conn, db_session, branch, leaf: int) -> dict:
     return decided.json()
 
 
+def open_votes(client) -> dict:
+    return client.get("/api/books/proposals").json()
+
+
+# ── 0. 열려 있는 투표 목록 (도서관의 "펴내기 투표" 칸) ──
+
+
+def test_the_open_votes_list_shows_what_is_still_open(client, acting, branch):
+    """도서관의 투표 칸은 **지금 고를 수 있는 것만** 보여 줘야 한다"""
+    opened = ended_and_proposed(client, acting, branch)
+
+    acting(branch["writer"])
+    listed = open_votes(client)
+
+    assert [item["id"] for item in listed["items"]] == [opened["id"]]
+    only = listed["items"][0]
+    assert only["ending_sentence_id"] == branch["tail"]
+    # 목록에서 바로 찬반을 누를 수 있도록, 줄마다 "내가 투표할 수 있는지"가 함께 온다
+    assert (only["can_vote"], only["my_vote"]) == (True, None)
+    assert only["deleted_count"] == 1  # 가지 가운데 지워진 자리가 하나 있다
+
+
+def test_someone_off_the_roster_sees_the_vote_but_cannot_use_it(client, acting, branch):
+    ended_and_proposed(client, acting, branch)
+
+    acting(branch["sider"])
+
+    assert open_votes(client)["items"][0]["can_vote"] is False
+
+
+def test_reading_the_list_settles_a_vote_whose_week_has_passed(
+    client, acting, db_conn, db_session, branch
+):
+    """시계로 도는 일꾼이 없으므로, 투표를 보러 온 김에 기한 지난 것을 닫는다 (D-107)
+
+    이 칸이 닫아 주지 않으면 아무도 그 가지를 따로 열지 않는 한 통과된 책이
+    책꽂이에 영영 안 올라온다
+    """
+    opened = ended_and_proposed(client, acting, branch)
+    vote(client, acting, branch["creator"], branch["tail"], True)
+    close_window(db_conn, db_session, opened["id"])
+
+    listed = open_votes(client)
+
+    # 닫혔으므로 "열린 투표" 목록에서는 사라지고
+    assert listed["items"] == []
+    assert listed["total"] == 0
+    # 책꽂이에 올라와 있다
+    shelf = client.get("/api/books").json()["items"]
+    assert [book["ending_sentence_id"] for book in shelf] == [branch["tail"]]
+
+
+def test_more_open_votes_do_not_mean_more_queries(client, acting, db_conn, db_session, branch):
+    """투표가 늘어도 질의 수는 그대로여야 한다
+
+    줄마다 명단·표·가지를 따로 물으면 투표 하나에 다섯 개씩 늘어난다 → 한 쪽을 묶어서 센다
+    """
+    ended_and_proposed(client, acting, branch)
+    acting(branch["creator"])
+    with counting(db_conn) as one:
+        assert len(open_votes(client)["items"]) == 1
+
+    # 옆 가지들도 끝맺어 투표를 연다
+    for leaf in ("side", "boss_leaf"):
+        assert end(client, acting, branch["creator"], branch[leaf]).status_code == 200
+        assert propose(client, acting, branch["creator"], branch[leaf]).status_code == 201
+    acting(branch["creator"])
+    with counting(db_conn) as three:
+        assert len(open_votes(client)["items"]) == 3
+
+    assert len(three) == len(one)
+
+
 # ── 1. 제안할 수 있는 사람 ──
 
 

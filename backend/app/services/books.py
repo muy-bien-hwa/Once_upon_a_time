@@ -21,7 +21,13 @@ from sqlalchemy.orm import Session
 
 from app.errors import api_error
 from app.models import Book, BookBallot, BookProposal, Sentence, Story, User
-from app.schemas.book import BookListItem, BookListOut, BookOut, BookProposalOut
+from app.schemas.book import (
+    BookListItem,
+    BookListOut,
+    BookOut,
+    BookProposalListOut,
+    BookProposalOut,
+)
 from app.schemas.sentence import StoryRef
 from app.services import branches, managers, notifications, sentences, users
 
@@ -114,6 +120,93 @@ def cast_ballot(db: Session, user: User, sentence_id: int, approve: bool) -> Boo
     ballot.voted_at = datetime.now(UTC)
     db.commit()
     return _to_proposal_out(db, proposal, user_id=user.id)
+
+
+def list_proposals(
+    db: Session, page: int, size: int, user_id: int | None = None
+) -> BookProposalListOut:
+    """지금 열려 있는 펴내기 투표들 — 곧 닫히는 것부터 (D-107)
+
+    **읽는 김에 기한이 지난 것을 먼저 결정한다.** 이 프로젝트에는 시계로 도는 일꾼이 없어서,
+    아무도 그 가지를 따로 열어 보지 않으면 통과된 책이 영영 책꽂이에 안 올라온다.
+    이 칸이 투표를 보러 오는 자리이므로 여기서 치워 주는 것이 가장 자연스럽다
+    (알림함을 열 때 오래된 알림을 치우는 것과 같은 방식, D-104)
+    """
+    now = datetime.now(UTC)
+    # 기한이 지났는데 아직 열린 채인 것들을 먼저 닫는다 (한 쪽 분량만 — 끝없이 돌지 않게)
+    for due in db.scalars(
+        select(BookProposal)
+        .where(BookProposal.outcome == "open", BookProposal.closes_at <= now)
+        .order_by(BookProposal.closes_at)
+        .limit(size)
+    ).all():
+        _settle_if_due(db, due)
+
+    still_open = BookProposal.outcome == "open"
+    total = db.scalar(select(func.count()).select_from(BookProposal).where(still_open))
+    rows = db.execute(
+        select(BookProposal, Story.id, Story.title, User.nickname)
+        .join(Sentence, Sentence.id == BookProposal.sentence_id)
+        .join(Story, Story.id == Sentence.story_id)
+        .join(User, User.id == BookProposal.proposer_id)
+        .where(still_open)
+        .order_by(BookProposal.closes_at, BookProposal.id)
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
+    if not rows:
+        return BookProposalListOut(items=[], page=page, size=size, total=total)
+
+    # 줄마다 따로 물으면 투표 하나에 질의 다섯 개가 된다 → 한 쪽 분량을 통째로 묶어서 센다
+    proposal_ids = [row[0].id for row in rows]
+    tallies = {
+        proposal_id: (roster, yes, no)
+        for proposal_id, roster, yes, no in db.execute(
+            select(
+                BookBallot.proposal_id,
+                func.count(),
+                func.count().filter(BookBallot.approve.is_(True)),
+                func.count().filter(BookBallot.approve.is_(False)),
+            )
+            .where(BookBallot.proposal_id.in_(proposal_ids))
+            .group_by(BookBallot.proposal_id)
+        )
+    }
+    ballots = (
+        dict(
+            db.execute(
+                select(BookBallot.proposal_id, BookBallot.approve).where(
+                    BookBallot.proposal_id.in_(proposal_ids), BookBallot.user_id == user_id
+                )
+            ).all()
+        )
+        if user_id is not None
+        else {}
+    )
+    counted = branches.stats(db, [row[0].sentence_id for row in rows])
+
+    items = [
+        BookProposalOut(
+            id=proposal.id,
+            story=StoryRef(id=story_id, title=story_title),
+            ending_sentence_id=proposal.sentence_id,
+            proposer_nickname=users.name_of(proposer),
+            opened_at=proposal.created_at,
+            closes_at=proposal.closes_at,
+            outcome=proposal.outcome,
+            decided_at=proposal.decided_at,
+            roster_size=tallies.get(proposal.id, (0, 0, 0))[0],
+            yes_count=tallies.get(proposal.id, (0, 0, 0))[1],
+            no_count=tallies.get(proposal.id, (0, 0, 0))[2],
+            can_vote=proposal.id in ballots,
+            my_vote=ballots.get(proposal.id),
+            deleted_count=counted[proposal.sentence_id].deleted,
+            # 열려 있는 투표는 아직 책이 아니다 → 책 번호를 물을 일이 없다
+            book_id=None,
+        )
+        for proposal, story_id, story_title, proposer in rows
+    ]
+    return BookProposalListOut(items=items, page=page, size=size, total=total)
 
 
 def list_books(db: Session, page: int, size: int) -> BookListOut:

@@ -49,6 +49,18 @@ class BookProposalOut(BaseModel):
     book_id: int | None
 
 
+class BookProposalListOut(BaseModel):
+    """열려 있는 펴내기 투표 목록 (도서관의 "펴내기 투표" 칸이 씀, D-107)
+
+    줄 하나하나는 투표 한 건과 같은 모양이라, 목록에서 바로 찬반을 눌러도 화면이 그대로 쓴다
+    """
+
+    items: list[BookProposalOut]
+    page: int
+    size: int
+    total: int
+
+
 class BookListItem(BaseModel):
     """도서관 목록의 책 한 권 (도서관 화면 카드, D-107)"""
 
