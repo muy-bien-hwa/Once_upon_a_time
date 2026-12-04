@@ -94,8 +94,13 @@ MANY_COUNT = 45
 
 
 def add_many_stories(db: Session, dev: User, writer: User) -> bool:
-    """목록 페이지 확인용 (--many). "테스트 이야기 01"이 이미 있으면 넣지 않고 False"""
-    if db.scalar(select(Story.id).where(Story.title == "테스트 이야기 01")):
+    """목록 페이지 확인용 (--many). 이미 넣어 둔 것이 있으면 넣지 않고 False
+
+    옛 이름("테스트 스토리 01")도 같이 본다: D-106으로 이름을 "이야기"로 바꾸기 전에
+    --many를 돌려 둔 개발 DB가 있는데, 새 이름만 보면 "없다"고 판단해 45개를 또 넣는다
+    """
+    already = select(Story.id).where(Story.title.in_(("테스트 이야기 01", "테스트 스토리 01")))
+    if db.scalar(already):
         return False
 
     for i in range(1, MANY_COUNT + 1):
