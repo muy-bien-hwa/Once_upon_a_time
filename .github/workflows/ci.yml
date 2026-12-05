@@ -1,0 +1,116 @@
+# 푸시·PR마다 테스트와 검사를 자동으로 돌림 (GitHub Actions)
+#
+# 손으로 돌리던 것과 **똑같은 명령을 똑같은 순서로** 돌린다 —
+# 다르면 "CI는 통과했는데 내 PC에서는 안 된다"가 생기고, 그러면 CI를 믿을 수 없게 된다.
+#
+# 서버와 화면은 서로를 기다릴 이유가 없어서 따로(동시에) 돈다.
+name: 검사
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # GitHub 화면의 버튼으로 직접 돌릴 수도 있게
+
+# 같은 가지에 연달아 푸시하면 앞의 것은 멈춤 (옛 결과를 기다릴 이유가 없음)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 저장소를 읽는 것만 허용 (쓰기 권한을 주지 않음 — 필요 없는 힘은 주지 않는다)
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: 서버 (Ruff · pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    # 테스트는 흉내 낸 가짜 DB가 아니라 진짜 PostgreSQL을 씀 → 운영(Neon)과 같은 18
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-throwaway
+          # tests/conftest.py가 쓰는 DB 이름. 이 이미지가 뜰 때 만들어 준다
+          POSTGRES_DB: relay_test
+        ports:
+          - 5432:5432
+        # DB가 받을 준비가 될 때까지 기다림 (안 기다리면 첫 테스트가 깨진다)
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # 여기 적힌 값들은 CI 안에서만 쓰고 버린다 — 운영 비밀값과는 아무 관계가 없다.
+    # (운영 값은 Render 화면에만 있고 저장소에는 한 줄도 없음 → render.yaml의 sync: false)
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: ci-throwaway
+      # 로그인 표(JWT) 서명값. app/safety.py의 자기 점검이 32자 이상을 요구함
+      JWT_SECRET: ci-throwaway-secret-0123456789abcdef
+      # GOOGLE_CLIENT_ID·SECRET은 넣지 않는다 — 테스트가 구글을 실제로 부르지 않고
+      # 가짜로 바꿔 끼우기 때문(tests/test_auth.py의 fake_google)
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v7
+        with:
+          # 저장소 맨 위의 .python-version 파일을 읽음 (= 3.13).
+          # 버전을 여기에 또 적지 않는 이유: 두 곳에 적으면 언젠가 서로 달라진다
+          python-version-file: .python-version
+
+      - name: uv 설치 + 패키지 받기
+        # --frozen: uv.lock에 적힌 버전 그대로만 설치 (CI에서 몰래 새 버전이 올라가지 않게)
+        # dev 묶음도 받아야 pytest·ruff가 들어온다 (배포는 --no-dev로 안 받음)
+        run: |
+          pip install uv
+          uv sync --frozen
+
+      - name: 검사 (Ruff)
+        run: uv run ruff check .
+
+      - name: 서식 (Ruff)
+        run: uv run ruff format --check
+
+      - name: 테스트 (pytest)
+        # conftest.py가 시작할 때 relay_test에 alembic upgrade head를 돌린다.
+        # CI는 매번 **빈 DB**로 시작하므로, 마이그레이션이 처음부터 제대로 도는지도
+        # 여기서 같이 확인된다 (내 PC에서는 이미 적용돼 있어서 확인되지 않는 부분)
+        run: uv run pytest -q
+
+  frontend:
+    name: 화면 (oxlint · 타입 검사 · 빌드)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Node 준비
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 패키지 받기
+        # npm ci: package-lock.json에 적힌 그대로만 설치
+        run: npm ci
+
+      - name: 검사 (oxlint)
+        run: npm run lint
+
+      - name: 타입 검사 + 빌드
+        # npm run build = tsc -b && vite build → 타입 오류도 여기서 걸린다
+        run: npm run build
