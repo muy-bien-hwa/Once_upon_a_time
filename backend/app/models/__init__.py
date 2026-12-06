@@ -1,6 +1,7 @@
 # 모든 모델을 여기서 불러와야 Alembic이 테이블을 빠짐없이 인식함
 from app.models.base import Base
 from app.models.book import Book, BookBallot, BookProposal
+from app.models.fill import FillCandidate, FillRound, FillVote
 from app.models.forum import ForumComment, ForumPost, ForumPostVote
 from app.models.notification import Notification, NotificationSetting
 from app.models.report import Report
@@ -13,6 +14,9 @@ __all__ = [
     "Book",
     "BookBallot",
     "BookProposal",
+    "FillCandidate",
+    "FillRound",
+    "FillVote",
     "ForumComment",
     "ForumPost",
     "ForumPostVote",
