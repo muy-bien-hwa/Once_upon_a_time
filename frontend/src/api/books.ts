@@ -15,6 +15,8 @@ export type BookStory = { id: number; title: string }
 export type Book = {
   id: number
   story: BookStory
+  // 이야기를 시작한 작가 (탈퇴했으면 "탈퇴한 작가") — 책등에 "○○ 외 n명"으로 적힘
+  creator_nickname: string
   // 그 가지의 끝 문장 — 이 번호로 /s/{id}를 열면 이야기 안에서 같은 갈래를 읽을 수 있음
   ending_sentence_id: number
   // 끝 문장 본문 / 신고로 가려졌거나 지워졌으면 null (D-69)

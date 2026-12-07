@@ -1,21 +1,25 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { fetchBooks, fetchProposals } from '../api/books.ts'
 import AccountBar from '../components/AccountBar.tsx'
-import BookCard from '../components/BookCard.tsx'
+import Bookcase from '../components/Bookcase.tsx'
 import { PillButton } from '../components/ListControls.tsx'
 import Notice from '../components/Notice.tsx'
 import Pagination from '../components/Pagination.tsx'
 import ProposalRow from '../components/ProposalRow.tsx'
+import { useSlideAway, useSlideIn } from '../lib/useSlideAway.ts'
 
 // 도서관 (D-107) — 책꽂이(펴낸 책)와 펴내기 투표, 두 칸
 // 고른 칸은 주소에 남김(?tab=votes) → 새로고침·뒤로 가기·주소 공유 때 같은 칸이 열림
 // (다른 목록 화면이 정렬을 주소에 담는 것과 같은 방식)
+//
+// 이 화면만 어두운 나무색이다 (PM 지시 2026-12-07): 목록에서 오른쪽 문으로 **걸어 들어오는** 곳이라
+// 종이 색 화면과 한눈에 달라야 한다 → 글자색은 library-ink·library-dim (index.css)
 type LibraryTab = 'books' | 'votes'
 
 const TABS: { value: LibraryTab; label: string }[] = [
   { value: 'books', label: '책꽂이' },
-  { value: 'votes', label: '펴내기 투표' },
+  { value: 'votes', label: '현재 진행중인 펴내기 투표' },
 ]
 const SIZE = 20
 
@@ -23,6 +27,9 @@ export default function LibraryPage() {
   const [params, setParams] = useSearchParams()
   const tab: LibraryTab = params.get('tab') === 'votes' ? 'votes' : 'books'
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1)
+  // 들어온 길의 반대로 나감 — 목록은 왼쪽에 있으므로 이 화면이 오른쪽으로 밀려 나간다
+  const { slideTo, awayClass, leaving } = useSlideAway()
+  const slideIn = useSlideIn()
 
   const booksQuery = useQuery({
     queryKey: ['books', page, SIZE],
@@ -56,24 +63,27 @@ export default function LibraryPage() {
   const totalPages = Math.ceil(total / SIZE)
 
   return (
-    <main className="min-h-screen bg-paper px-4 pt-4 pb-20 sm:px-6">
+    <main
+      className={`min-h-screen bg-library px-4 pt-4 pb-20 sm:px-6 ${slideIn} ${awayClass}`}
+    >
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="btn btn-nav">
+          <button
+            type="button"
+            disabled={leaving}
+            onClick={() => slideTo('/', 'right')}
+            className="btn btn-nav"
+          >
             목록
-          </Link>
-          <AccountBar />
+          </button>
+          <AccountBar onDark />
         </div>
 
         <header className="pt-6 pb-8 text-center">
-          <h1 className="font-serif text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
+          <h1 className="font-serif text-3xl font-semibold tracking-tight text-library-ink sm:text-4xl">
             도서관
           </h1>
-          {/* 이 화면이 무엇인지 한 줄 (낱말 주의: 종이책을 내는 일이 아니라 앱 안에 들여놓는 일) */}
-          <p className="mx-auto mt-2 max-w-md text-sm text-stone-500">
-            끝맺은 갈래를 작가들이 투표로 들여놓는 곳이에요. 책이 된 갈래는 글자가 바뀌지 않게
-            그대로 잠겨요.
-          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-library-dim">완결된 이야기들.</p>
         </header>
 
         <div className="flex flex-wrap justify-center gap-1.5">
@@ -89,7 +99,7 @@ export default function LibraryPage() {
         </div>
 
         <section className="mt-6">
-          <p className="mb-3 text-sm text-stone-500 tabular-nums">
+          <p className="mb-3 text-sm text-library-dim tabular-nums">
             {query.data ? (tab === 'books' ? `책 ${total}권` : `열린 투표 ${total}건`) : ''}
           </p>
 
@@ -102,80 +112,72 @@ export default function LibraryPage() {
               </button>
             </Notice>
           ) : tab === 'books' ? (
-            booksQuery.data === undefined || booksQuery.data.items.length === 0 ? (
-              <Notice
-                message={
-                  total === 0
-                    ? '아직 책꽂이에 꽂힌 책이 없어요.'
-                    : '이 페이지에는 책이 없어요.'
-                }
-              >
-                {total === 0 ? (
-                  <Link to="/" className="underline">
-                    이야기 둘러보기
-                  </Link>
-                ) : (
-                  <button type="button" onClick={() => change({ page: 1 })} className="underline">
-                    첫 페이지로
-                  </button>
-                )}
-              </Notice>
-            ) : (
-              <>
-                {/* 표지 카드 — 이야기 목록과 같은 배치 (좁은 화면에서는 1열) */}
-                <ul
-                  className={`grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 ${
-                    booksQuery.isPlaceholderData ? 'opacity-60' : ''
-                  } transition-opacity`}
-                >
-                  {booksQuery.data.items.map((book) => (
-                    <li key={book.id}>
-                      <BookCard book={book} />
-                    </li>
-                  ))}
-                </ul>
-                <Pagination
-                  page={page}
-                  totalPages={totalPages}
-                  onChange={(next) => change({ page: next })}
-                />
-              </>
-            )
-          ) : proposalsQuery.data === undefined || proposalsQuery.data.items.length === 0 ? (
-            <Notice
-              message={
-                total === 0
-                  ? '지금 열려 있는 펴내기 투표가 없어요.'
-                  : '이 페이지에는 투표가 없어요.'
-              }
-            >
-              {total === 0 ? (
-                <span>
-                  끝맺은 갈래는 이야기를 시작한 작가와 관리자가 도서관에 올릴 수 있어요.
-                </span>
-              ) : (
-                <button type="button" onClick={() => change({ page: 1 })} className="underline">
-                  첫 페이지로
-                </button>
-              )}
-            </Notice>
-          ) : (
+            // 비어 있어도 책꽂이는 그린다 — 빈 널빤지가 "아직 아무 책도 없다"를 그대로 보여 줌
             <>
-              <ul
-                className={`space-y-3 ${
-                  proposalsQuery.isPlaceholderData ? 'opacity-60' : ''
-                } transition-opacity`}
-              >
-                {proposalsQuery.data.items.map((proposal) => (
-                  <ProposalRow key={proposal.id} proposal={proposal} />
-                ))}
-              </ul>
+              <Bookcase
+                books={booksQuery.data?.items ?? []}
+                dim={booksQuery.isPlaceholderData}
+              />
+              {(booksQuery.data === undefined || booksQuery.data.items.length === 0) && (
+                <p className="mt-4 text-center text-sm text-library-dim">
+                  {total === 0 ? (
+                    '아직 책꽂이에 꽂힌 책이 없어요.'
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => change({ page: 1 })}
+                      className="underline"
+                    >
+                      이 페이지에는 책이 없어요 — 첫 페이지로
+                    </button>
+                  )}
+                </p>
+              )}
               <Pagination
                 page={page}
                 totalPages={totalPages}
                 onChange={(next) => change({ page: next })}
+                onDark
               />
             </>
+          ) : (
+            // 투표 칸은 종이 색 판 위에 둠 — 줄마다 셈과 찬반 버튼이 있어 어두운 나무 위에서는 읽기 어렵다
+            <div className="rounded-lg bg-paper p-4 shadow-paper-lift sm:p-6">
+              {proposalsQuery.data === undefined || proposalsQuery.data.items.length === 0 ? (
+                <Notice
+                  message={
+                    total === 0
+                      ? '지금 열려 있는 펴내기 투표가 없어요.'
+                      : '이 페이지에는 투표가 없어요.'
+                  }
+                >
+                  {total === 0 ? (
+                    <span>끝맺은 갈래는 이야기를 시작한 작가와 관리자가 도서관에 올릴 수 있어요.</span>
+                  ) : (
+                    <button type="button" onClick={() => change({ page: 1 })} className="underline">
+                      첫 페이지로
+                    </button>
+                  )}
+                </Notice>
+              ) : (
+                <>
+                  <ul
+                    className={`space-y-3 ${
+                      proposalsQuery.isPlaceholderData ? 'opacity-60' : ''
+                    } transition-opacity`}
+                  >
+                    {proposalsQuery.data.items.map((proposal) => (
+                      <ProposalRow key={proposal.id} proposal={proposal} />
+                    ))}
+                  </ul>
+                  <Pagination
+                    page={page}
+                    totalPages={totalPages}
+                    onChange={(next) => change({ page: next })}
+                  />
+                </>
+              )}
+            </div>
           )}
         </section>
       </div>
@@ -185,10 +187,6 @@ export default function LibraryPage() {
 
 function Skeleton() {
   return (
-    <ul className="space-y-3" aria-label="불러오는 중">
-      {[0, 1, 2].map((key) => (
-        <li key={key} className="h-40 animate-pulse rounded-lg bg-stone-200/70" />
-      ))}
-    </ul>
+    <div className="h-64 animate-pulse rounded-sm bg-shelf/40" aria-label="불러오는 중" />
   )
 }

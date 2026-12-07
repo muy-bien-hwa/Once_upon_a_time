@@ -34,6 +34,9 @@ from app.services import branches, managers, notifications, sentences, users
 # 투표가 열려 있는 기간 (D-107)
 VOTE_DAYS = timedelta(days=7)
 
+# 이야기를 시작한 작가 이름 (탈퇴하면 닉네임이 비므로 대신 쓸 이름을 넣어 둠 — 이야기 목록과 같은 방식)
+_creator = func.coalesce(User.nickname, users.WITHDRAWN)
+
 
 def propose(db: Session, user: User, sentence_id: int) -> BookProposalOut:
     """이 가지를 도서관에 펴낼지 묻는 투표를 연다 (D-107)"""
@@ -224,9 +227,10 @@ def list_books(db: Session, page: int, size: int) -> BookListOut:
         .where(visible)
     )
     rows = db.execute(
-        select(Book, Sentence.content, Sentence.status, Story.id, Story.title)
+        select(Book, Sentence.content, Sentence.status, Story.id, Story.title, _creator)
         .join(Sentence, Sentence.id == Book.sentence_id)
         .join(Story, Story.id == Sentence.story_id)
+        .join(User, User.id == Story.creator_id)
         .where(visible)
         .order_by(Book.published_at.desc(), Book.id.desc())
         .offset((page - 1) * size)
@@ -235,8 +239,8 @@ def list_books(db: Session, page: int, size: int) -> BookListOut:
 
     counted = branches.stats(db, [row[0].sentence_id for row in rows])
     items = [
-        _to_list_item(book, content, status, story_id, title, counted)
-        for book, content, status, story_id, title in rows
+        _to_list_item(book, content, status, story_id, title, creator, counted)
+        for book, content, status, story_id, title, creator in rows
     ]
     return BookListOut(items=items, page=page, size=size, total=total)
 
@@ -249,18 +253,19 @@ def read_book(db: Session, book_id: int, user_id: int | None = None) -> BookOut:
     펴내기 전에 지워진 문장은 자리만 남고 본문이 비어 온다 (화면이 "(삭제된 문장입니다)"를 그림)
     """
     row = db.execute(
-        select(Book, Sentence.content, Sentence.status, Story.id, Story.title)
+        select(Book, Sentence.content, Sentence.status, Story.id, Story.title, _creator)
         .join(Sentence, Sentence.id == Book.sentence_id)
         .join(Story, Story.id == Sentence.story_id)
+        .join(User, User.id == Story.creator_id)
         .where(Book.id == book_id, Sentence.status != "removed")
     ).first()
     if row is None:
         raise api_error(404, "BOOK_NOT_FOUND", "없는 책이에요")
 
-    book, content, status, story_id, title = row
+    book, content, status, story_id, title, creator = row
     path = sentences.get_path(db, book.sentence_id, user_id=user_id)
     counted = branches.stats(db, [book.sentence_id])
-    item = _to_list_item(book, content, status, story_id, title, counted)
+    item = _to_list_item(book, content, status, story_id, title, creator, counted)
     return BookOut(**item.model_dump(), items=path.items)
 
 
@@ -270,12 +275,14 @@ def _to_list_item(
     status: str,
     story_id: int,
     title: str,
+    creator: str,
     counted: dict[int, branches.BranchStats],
 ) -> BookListItem:
     stats = counted.get(book.sentence_id, branches.EMPTY)
     return BookListItem(
         id=book.id,
         story=StoryRef(id=story_id, title=title),
+        creator_nickname=creator,
         ending_sentence_id=book.sentence_id,
         # 가려진 끝 문장은 본문을 보내지 않음 (D-69)
         ending=content if status == "active" else None,

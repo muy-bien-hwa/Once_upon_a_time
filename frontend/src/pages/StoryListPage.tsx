@@ -5,9 +5,11 @@ import { fetchStories, type StoryListQuery, type StorySort } from '../api/storie
 import AccountBar from '../components/AccountBar.tsx'
 import HomeCounts from '../components/HomeCounts.tsx'
 import HotBoard from '../components/HotBoard.tsx'
+import LibraryDoor from '../components/LibraryDoor.tsx'
 import Notice from '../components/Notice.tsx'
 import Pagination from '../components/Pagination.tsx'
 import StoryCard from '../components/StoryCard.tsx'
+import { useSlideAway, useSlideIn } from '../lib/useSlideAway.ts'
 
 const SORTS: { value: StorySort; label: string }[] = [
   { value: 'latest', label: '최신순' },
@@ -26,6 +28,10 @@ export default function StoryListPage() {
   const query = readQuery(searchParams)
   // 1열·2열 선택은 주소가 아니라 이 브라우저에 기억해 둠 (공유 주소는 그대로)
   const [columns, setColumns] = useState<1 | 2>(readColumns)
+  // 도서관으로 걸어 들어가기 — 이 화면이 왼쪽으로 밀려 나간 뒤에 주소가 바뀜 (PM 지시 2026-12-07)
+  const { slideTo, awayClass, leaving } = useSlideAway()
+  // 도서관에서 돌아온 길이면 왼쪽에서 미끄러져 들어옴 (처음 들어온 사람에게는 아무 움직임도 없음)
+  const slideIn = useSlideIn()
 
   // 서버에서 목록 받아오기 (TanStack Query가 로딩·에러·저장(캐시)을 관리)
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuery({
@@ -56,8 +62,12 @@ export default function StoryListPage() {
   }
 
   return (
+    // 밀려 나가는 것은 **안쪽 칸**이다: 바탕(종이 색)과 오른쪽 문은 제자리에 두고 글만 걸어 나감
+    // (문을 밀려 나가는 칸 안에 두면 transform 때문에 화면 가운데가 아니라 긴 목록의 가운데에 붙는다)
     <main className="min-h-screen bg-paper px-4 py-8 sm:px-6">
-      <div className="mx-auto max-w-6xl">
+      {/* 화면이 아주 넓을 때만 글 옆에 여백이 남음 → 그보다 좁으면 문 너비만큼 오른쪽을 비워 둠
+          (xl = 1280px. 글 칸이 1152px이라 그보다 좁으면 문이 글 위에 올라탄다) */}
+      <div className={`mx-auto max-w-6xl pe-14 xl:pe-0 ${slideIn} ${awayClass}`}>
         <div className="flex justify-end pt-2">
           <AccountBar />
         </div>
@@ -71,16 +81,11 @@ export default function StoryListPage() {
 
         <HotBoard />
 
-        {/* 새 이야기 옆에 도서관 — 쓰는 길과 읽는 길을 같은 자리에 나란히 둠 (D-107) */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <Link
-            to="/stories/new"
-            className="btn btn-fold btn-lg btn-primary"
-          >
+        {/* 여기는 **쓰는 길** 하나만 — 도서관으로 가는 길은 화면 오른쪽의 문으로 옮김 (PM 지시 2026-12-07) */}
+        {/* 위아래 얇은 선으로 랭킹 칸과 이야기 목록 사이를 끊어 줌 (랭킹 칸과 같은 폭) */}
+        <div className="mt-6 flex justify-center border-y border-stone-300/80 py-4">
+          <Link to="/stories/new" className="btn btn-fold btn-lg btn-primary">
             새 이야기
-          </Link>
-          <Link to="/library" className="btn btn-fold btn-lg">
-            도서관
           </Link>
         </div>
 
@@ -187,6 +192,8 @@ export default function StoryListPage() {
           )}
         </section>
       </div>
+
+      <LibraryDoor onEnter={() => slideTo('/library', 'left')} leaving={leaving} />
     </main>
   )
 }

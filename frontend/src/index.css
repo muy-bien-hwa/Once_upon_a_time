@@ -30,6 +30,17 @@
   /* 종이 색 배경 (흰 카드가 떠 보이도록) */
   --color-paper: #f7f4ee;
 
+  /* 도서관 — 종이 색 화면에서 **문을 열고 들어가는** 곳이라 색을 아주 다르게 둠 (PM 지시 2026-12-07)
+     나무와 어두운 방: 바탕 두 겹(벽·뒤판) + 널빤지 세 단계(위·면·아래)로 두께를 냄 */
+  --color-library: #2b1f18;
+  --color-library-wall: #3a2a20;
+  --color-shelf: #6d4a32;
+  --color-shelf-light: #8d6344;
+  --color-shelf-dark: #432d1f;
+  /* 어두운 나무 위에서 읽히는 글자색 (종이 색 화면의 stone-800·stone-500에 해당) */
+  --color-library-ink: #f1e6d4;
+  --color-library-dim: #c3ad92;
+
   /* 종이처럼 아래로만 떨어지는 얕은 그림자 */
   --shadow-paper:
     0 1px 0 0 rgba(120, 113, 108, 0.1), 0 2px 6px -2px rgba(68, 64, 60, 0.12);
@@ -228,6 +239,9 @@
 html {
   word-break: keep-all;
   overflow-wrap: break-word;
+  /* 도서관으로 들어갈 때 화면이 옆으로 밀려 나가므로, 그 동안 아래쪽 가로 막대가 생기지 않게
+     (clip은 hidden과 달리 스크롤 칸을 만들지 않아 고정 요소·sticky에 영향이 없다) */
+  overflow-x: clip;
 }
 
 body {
@@ -319,6 +333,69 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   .hot-pane {
     animation: none;
+  }
+}
+
+/* 도서관으로 들어가고 나오기 (PM 지시 2026-12-07)
+   오른쪽 화살표를 누르면 보던 화면이 왼쪽으로 밀려 나가고(.slide-away-left),
+   도서관이 오른쪽에서 들어온다(.slide-in-right) → "오른쪽으로 걸어 들어가는" 느낌
+   나올 때는 그 반대 (.slide-away-right)
+   밀려 나가는 쪽은 **주소를 바꾸기 전에** 끝나야 해서 아래 시간(320ms)을 lib/useSlideAway.ts가 함께 씀 */
+@keyframes slide-in-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slide-in-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.slide-in-right {
+  animation: slide-in-from-right 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.slide-in-left {
+  animation: slide-in-from-left 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.slide-away {
+  transition:
+    transform 320ms cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 320ms ease-in;
+}
+
+.slide-away-left {
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+.slide-away-right {
+  transform: translateX(100%);
+  opacity: 0;
+}
+
+/* 애니메이션을 줄이도록 설정한 사용자에게는 움직임 없이 (lib/useSlideAway.ts가 기다리지도 않음) */
+@media (prefers-reduced-motion: reduce) {
+  .slide-in-right,
+  .slide-in-left {
+    animation: none;
+  }
+
+  .slide-away {
+    transition: none;
   }
 }
 

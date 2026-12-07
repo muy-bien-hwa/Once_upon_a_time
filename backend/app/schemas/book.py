@@ -66,6 +66,8 @@ class BookListItem(BaseModel):
 
     id: int
     story: StoryRef
+    # 이야기를 시작한 작가 (탈퇴했으면 "탈퇴한 작가") — 책꽂이의 책등에 "○○ 외 n명"으로 적힘
+    creator_nickname: str
     ending_sentence_id: int
     # 가지의 끝 문장 본문 / 신고로 가려졌으면 null (D-69, 다른 화면과 같은 규칙)
     ending: str | None
