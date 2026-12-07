@@ -11,11 +11,14 @@ from fastapi import APIRouter, Query
 
 from app.deps import DbSession, OperatorUser
 from app.schemas.admin import (
+    BookDetail,
     ModerateCreate,
     ModerationKind,
     PurgeOut,
     ReportDetail,
     ReportPileList,
+    SuspensionCreate,
+    SuspensionOut,
 )
 from app.services import moderation
 
@@ -61,3 +64,57 @@ def purge_reports(db: DbSession, user: OperatorUser) -> PurgeOut:
     화면은 몇 건을 지우는지 보여 주고 한 번 더 묻는다 (사본을 남기지 않기 때문, 처리방침 13조)
     """
     return PurgeOut(removed=moderation.purge(db))
+
+
+# ── 책 (D-19) ──
+
+
+@router.get("/books/{book_id}")
+def read_book(book_id: int, db: DbSession, user: OperatorUser) -> BookDetail:
+    """책 하나 — 지금 상태와 신고 내역 (#67)"""
+    return moderation.book(db, book_id)
+
+
+@router.put("/books/{book_id}/hidden")
+def hide_book(book_id: int, db: DbSession, user: OperatorUser) -> BookDetail:
+    """책을 가림 (#68) — 책꽂이에서 빠지고 주소로 들어가면 안내만 뜬다
+
+    가리는 것은 **책뿐**이다. 그 갈래를 이야기 쪽에서 읽는 것은 그대로 (문장과 책은 별개)
+    """
+    return moderation.hide_book(db, book_id)
+
+
+@router.delete("/books/{book_id}/hidden")
+def unhide_book(book_id: int, db: DbSession, user: OperatorUser) -> BookDetail:
+    """가린 책을 다시 보이게 함 (#69)"""
+    return moderation.unhide_book(db, book_id)
+
+
+@router.delete("/books/{book_id}")
+def take_back_book(book_id: int, db: DbSession, user: OperatorUser) -> BookDetail:
+    """책을 거둠 (#70) — 회원에게는 없는 기능, 운영자만 (D-19)
+
+    줄은 지우지 않고 거둔 때만 적는다. 그 갈래의 잠금도 함께 풀려 다시 쓸 수 있게 된다
+    """
+    return moderation.take_back_book(db, book_id)
+
+
+# ── 이용 제한 (D-19, 약관 제26조 ⑦) ──
+
+
+@router.put("/users/{user_id}/suspension")
+def suspend_member(
+    user_id: int, data: SuspensionCreate, db: DbSession, user: OperatorUser
+) -> SuspensionOut:
+    """회원의 이용을 제한함 (#71)
+
+    사유는 비울 수 없다 — 약관이 사유 통지를 요구하므로. 기한을 비우면 무기한이다.
+    막히는 것은 **새로 쓰거나 누르는 일**이고, 내 글 지우기·표 거두기·탈퇴·읽기는 그대로 (deps.py)
+    """
+    return moderation.suspend(db, user_id, data)
+
+
+@router.delete("/users/{user_id}/suspension")
+def lift_suspension(user_id: int, db: DbSession, user: OperatorUser) -> SuspensionOut:
+    """제한을 풂 (#72) — 걸려 있지 않아도 그냥 성공"""
+    return moderation.lift(db, user_id)

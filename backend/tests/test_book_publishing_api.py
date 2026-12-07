@@ -576,13 +576,14 @@ def test_a_locked_sentence_cannot_be_deleted(client, acting, db_conn, db_session
     assert client.delete(f"/api/sentences/{branch['side']}").json() == {"status": "removed"}
 
 
-def test_a_locked_sentence_can_still_be_folded_by_moderation(
+def test_a_sentence_folded_by_reports_stays_readable_inside_the_book(
     client, acting, db_conn, db_session, branch
 ):
-    """펴낸 책 안이라도 위험한 글은 가려야 한다 — 안전이 잠금보다 먼저 (D-107)
+    """신고로 접혀도 **책 안에서는 그대로 보인다** (D-19 — PM 결정 2026-12-07)
 
-    가리기는 지우기와 다른 길(신고 처리)로 가므로 잠금에 걸리지 않고, 자리와 길이는 그대로
-    남은 채 글자만 "신고 처리된 문장입니다."로 바뀐다 → 책의 뼈대는 흔들리지 않는다
+    문장과 책은 별개다: 이야기 쪽(`/s/번호`)에서는 가려지지만, 완성된 작품을 신고 다섯 건으로
+    구멍 내지는 않는다. 가려야 할 글이면 **책째로** 가린다 (운영자가 판단, D-19 결정 5·6).
+    이 규칙은 D-107 때와 반대다 — 약관 제20조의2 ⑦도 함께 바뀐다
     """
     book = publish(client, acting, db_conn, db_session, branch, branch["tail"])
 
@@ -599,7 +600,12 @@ def test_a_locked_sentence_can_still_be_folded_by_moderation(
     acting(branch["creator"])
     folded = client.get(f"/api/books/{book['book_id']}").json()
     last = folded["items"][-1]
-    assert (last["id"], last["status"], last["content"]) == (branch["tail"], "folded", None)
+
+    assert (last["id"], last["status"]) == (branch["tail"], "folded")
+    assert last["content"] is not None
+    # 같은 문장이 이야기 쪽에서는 가려진다 (책만 예외)
+    in_story = client.get(f"/api/sentences/{branch['tail']}/path").json()["items"][-1]
+    assert in_story["content"] is None
     # 가려도 책의 문장 수는 그대로 (자리가 사라지지 않았다)
     assert len(folded["items"]) == 4
 
@@ -823,3 +829,140 @@ def test_more_vote_notices_do_not_mean_more_queries(client, acting, db_conn, db_
         assert len(client.get("/api/me/notifications").json()["items"]) == 3
 
     assert len(three) == len(one)
+
+
+# ── 7. 운영자 조치 (D-19) ──
+#
+# 책에는 자동 접힘이 없다 — 신고는 쌓이기만 하고 **운영자가 보고 가린다**.
+# 책 한 권에 여러 작가의 문장이 통째로 들어 있어, 몇 사람이 짜면 남의 작품을 지울 수 있고
+# 작가들의 펴내기 투표를 신고 몇 건이 뒤집는 모양이 되기 때문
+
+
+@pytest.fixture
+def operator(monkeypatch, branch, acting):
+    """창시자를 운영자로 둠 (설정 한 줄 — DB에 관리자 칸이 없다, D-19)"""
+    monkeypatch.setattr(settings, "operator_user_ids", str(branch["creator"]))
+    acting(branch["creator"])
+    return branch["creator"]
+
+
+def report_book(client, acting, who, book_id, detail="신고 사유입니다"):
+    acting(who)
+    return client.post(
+        f"/api/books/{book_id}/reports", json={"reason": "privacy", "detail": detail}
+    )
+
+
+def shelf(client) -> list[int]:
+    return [book["id"] for book in client.get("/api/books").json()["items"]]
+
+
+def test_a_member_can_report_a_book_but_it_does_not_hide_itself(
+    client, acting, db_conn, db_session, branch, monkeypatch
+):
+    """신고는 **쌓이기만** 한다 — 문장·글과 달리 기준을 넘겨도 저절로 가려지지 않는다"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+
+    for number in range(settings.reports_to_fold + 1):
+        who = branch["person"](f"책신고이{number}")
+        assert report_book(client, acting, who, book_id).status_code == 201
+
+    acting(branch["creator"])
+    assert book_id in shelf(client)
+    assert client.get(f"/api/books/{book_id}").status_code == 200
+
+
+def test_the_same_member_reports_a_book_once(client, acting, db_conn, db_session, branch):
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    who = branch["person"]("한번만")
+    report_book(client, acting, who, book_id)
+
+    again = report_book(client, acting, who, book_id)
+
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "ALREADY_REPORTED"
+
+
+def test_reported_books_wait_in_their_own_line(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """운영자 목록에서 문장·글과 **따로** 뜬다 (보지 않으면 아무 일도 일어나지 않으므로)"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    report_book(client, acting, branch["person"]("책신고이"), book_id)
+
+    acting(branch["creator"])
+    books = client.get("/api/admin/reports").json()["books"]
+
+    assert [(row["id"], row["report_count"], row["hidden"]) for row in books] == [
+        (book_id, 1, False)
+    ]
+    # 책이 여러 사람의 것이라는 사실이 판단에 들어가야 한다
+    assert "외" in books[0]["authors"]
+
+
+def test_the_operator_hides_a_book_and_can_let_it_back(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """가려진 책은 책꽂이에서 빠지고, 주소를 아는 사람에게는 까닭을 알려 준다"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+
+    assert client.put(f"/api/admin/books/{book_id}/hidden").json()["hidden"] is True
+    assert shelf(client) == []
+    gone = client.get(f"/api/books/{book_id}")
+    assert gone.status_code == 404
+    assert gone.json()["detail"]["code"] == "BOOK_HIDDEN"
+    # 가린 것은 책뿐 — 그 갈래를 이야기 쪽에서 읽는 것은 그대로다 (문장과 책은 별개)
+    assert client.get(f"/api/sentences/{branch['tail']}/path").status_code == 200
+
+    client.delete(f"/api/admin/books/{book_id}/hidden")
+    assert shelf(client) == [book_id]
+
+
+def test_taking_a_book_back_unlocks_the_branch(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """거두면 잠금도 함께 풀린다 — 잠근 까닭(책과 달라지지 않게)이 사라졌으므로"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    acting(branch["writer"])
+    assert client.delete(f"/api/sentences/{branch['tail']}").status_code == 409
+
+    acting(branch["creator"])
+    assert client.delete(f"/api/admin/books/{book_id}").json()["removed_at"] is not None
+
+    assert shelf(client) == []
+    acting(branch["writer"])
+    assert client.delete(f"/api/sentences/{branch['tail']}").status_code == 200
+
+
+def test_a_branch_whose_book_was_taken_back_can_be_published_again(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """거둔 갈래는 **다시 펴낼 수 있다** (부결된 가지를 다시 올리는 것과 같은 결)"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    acting(branch["creator"])
+    client.delete(f"/api/admin/books/{book_id}")
+
+    again = propose(client, acting, branch["creator"], branch["tail"])
+
+    assert again.status_code == 201, again.text
+
+
+def test_a_sentence_the_operator_hid_is_hidden_in_the_book_too(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """자동 접힘은 책에 남지만, **운영자가 직접 가린 것**은 책에서도 가린다 (D-19 결정 8)
+
+    운영자가 가린 글은 보통 불법 정보·개인정보다. 그것까지 도서관에 남으면 가릴 방법이
+    책 전체를 가리는 것뿐이 되고, 죄 없는 작가들의 글까지 함께 사라진다
+    """
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+
+    acting(branch["creator"])
+    client.post(
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": branch["tail"], "action": "fold"},
+    )
+
+    db_session.expire_all()
+    last = client.get(f"/api/books/{book_id}").json()["items"][-1]
+    assert (last["status"], last["content"]) == ("folded", None)

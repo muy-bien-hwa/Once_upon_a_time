@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.deps import CurrentAuthor, CurrentUser, DbSession, OptionalUser
+from app.deps import ActiveUser, CurrentAuthor, CurrentUser, DbSession, OptionalUser
 from app.schemas.book import BallotCreate, BookProposalOut
 from app.schemas.fill import FillCandidateCreate, FillOut, FillVoteCreate
 from app.schemas.report import ReportCreate, ReportOut
@@ -56,7 +56,7 @@ def delete_sentence(sentence_id: int, db: DbSession, user: CurrentUser) -> dict[
 
 
 @router.post("/{sentence_id}/ending")
-def end_branch(sentence_id: int, db: DbSession, user: CurrentUser) -> SentenceOut:
+def end_branch(sentence_id: int, db: DbSession, user: ActiveUser) -> SentenceOut:
     """가지 끝맺기 (D-105) — 첫 문장부터 여기까지가 완결된 소설이 됨
 
     돌려주는 모양은 문장 하나와 같음 → 화면이 그 문장만 바꿔 끼우면 끝
@@ -71,7 +71,7 @@ def reopen_branch(sentence_id: int, db: DbSession, user: CurrentUser) -> Sentenc
 
 
 @router.post("/{sentence_id}/book-proposal", status_code=201)
-def propose_book(sentence_id: int, db: DbSession, user: CurrentUser) -> BookProposalOut:
+def propose_book(sentence_id: int, db: DbSession, user: ActiveUser) -> BookProposalOut:
     """이 가지를 도서관에 펴낼지 묻는 투표 열기 (D-107)
 
     주소가 문장 밑에 있는 까닭: 가지 하나는 그 **끝 문장**이 정한다 (D-105) →
@@ -93,7 +93,7 @@ def get_book_proposal(sentence_id: int, db: DbSession, user: OptionalUser) -> Bo
 
 @router.put("/{sentence_id}/book-proposal/ballot")
 def cast_ballot(
-    sentence_id: int, data: BallotCreate, db: DbSession, user: CurrentUser
+    sentence_id: int, data: BallotCreate, db: DbSession, user: ActiveUser
 ) -> BookProposalOut:
     """찬성·반대 누르기 (명단에 있는 사람만, 창이 닫히기 전에는 바꿀 수 있음, D-107)"""
     return book_service.cast_ballot(db, user, sentence_id, data.approve)
@@ -132,7 +132,7 @@ def withdraw_fill_candidate(
 
 @router.put("/{sentence_id}/fill/vote")
 def set_fill_vote(
-    sentence_id: int, data: FillVoteCreate, db: DbSession, user: CurrentUser
+    sentence_id: int, data: FillVoteCreate, db: DbSession, user: ActiveUser
 ) -> FillOut:
     """후보에 표 주기·옮기기 (#60, D-108) — 로그인한 누구나, 한 사람 한 표
 
@@ -148,7 +148,7 @@ def clear_fill_vote(sentence_id: int, db: DbSession, user: CurrentUser) -> FillO
 
 
 @router.put("/{sentence_id}/vote")
-def set_vote(sentence_id: int, data: VoteCreate, db: DbSession, user: CurrentUser) -> SentenceOut:
+def set_vote(sentence_id: int, data: VoteCreate, db: DbSession, user: ActiveUser) -> SentenceOut:
     """추천·비추천 누르기 (F-07)"""
     return vote_service.set_vote(db, user, sentence_id, data.value)
 
@@ -161,7 +161,7 @@ def clear_vote(sentence_id: int, db: DbSession, user: CurrentUser) -> SentenceOu
 
 @router.post("/{sentence_id}/reports", status_code=201)
 def report_sentence(
-    sentence_id: int, data: ReportCreate, db: DbSession, user: CurrentUser
+    sentence_id: int, data: ReportCreate, db: DbSession, user: ActiveUser
 ) -> ReportOut:
     """문장 신고 (#31, F-10). 신고 수는 아무에게도 보여주지 않음 (D-93)"""
     report_service.report_sentence(db, user, sentence_id, data)

@@ -8,7 +8,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # 조치할 수 있는 대상 (책은 자동 접힘이 없어 따로 다룸, D-19)
 ModerationKind = Literal["sentence", "post", "comment"]
@@ -63,8 +63,56 @@ class ReportDetail(ReportPile):
     warning: str | None
 
 
+class BookPile(BaseModel):
+    """신고가 쌓인 책 한 줄 (D-19)
+
+    문장·글·댓글과 **따로** 보여 준다. 책에는 자동 접힘이 없어 운영자가 보지 않으면
+    아무 일도 일어나지 않기 때문에, 목록에서 묻히면 안 된다
+    """
+
+    id: int
+    story_title: str
+    # "시작한 작가 외 n명" — 책 한 권이 여러 사람의 것이라는 사실이 판단에 들어가야 함
+    authors: str
+    hidden: bool
+    report_count: int
+    last_reported_at: datetime
+    url: str
+
+
+class BookDetail(BookPile):
+    """책 하나를 펼친 모습 (#67)"""
+
+    published_at: datetime
+    sentence_count: int
+    author_count: int
+    # 거둔 책이면 그 때 (거둔 책은 목록에 뜨지 않지만 주소로는 볼 수 있음)
+    removed_at: datetime | None
+    reports: list[ReportRow]
+
+
+class SuspensionCreate(BaseModel):
+    """이용 제한 걸기 (#71, 약관 제26조 ⑦)"""
+
+    # 비워 두면 **무기한**
+    until: datetime | None = None
+    # 사유는 본인에게 그대로 보여 주므로 비울 수 없음
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class SuspensionOut(BaseModel):
+    user_id: int
+    nickname: str
+    # 안 걸려 있으면 셋 다 null
+    suspended_at: datetime | None
+    suspended_until: datetime | None
+    reason: str | None
+
+
 class ReportPileList(BaseModel):
     items: list[ReportPile]
+    # 신고가 쌓인 책 (자동으로 가려지지 않으므로 운영자가 직접 봐야 함, D-19)
+    books: list[BookPile]
     total: int
     # 비우기(purge)로 지울 수 있는 신고 수 — 석 달에 한 번 **반드시** 해야 하는 일이라
     # 화면 위쪽에 수가 보여야 잊지 않는다 (처리방침 13조의 3개월 보관을 참으로 만드는 일)

@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.deps import CurrentAuthor, CurrentUser, DbSession, OptionalUser
+from app.deps import ActiveUser, CurrentAuthor, CurrentUser, DbSession, OptionalUser
 from app.schemas.forum import (
     CommentCreate,
     CommentListOut,
@@ -85,7 +85,7 @@ def delete_comment(comment_id: int, db: DbSession, user: CurrentUser) -> dict[st
 
 
 @router.put("/api/forum/posts/{post_id}/vote")
-def set_vote(post_id: int, data: VoteCreate, db: DbSession, user: CurrentUser) -> PostOut:
+def set_vote(post_id: int, data: VoteCreate, db: DbSession, user: ActiveUser) -> PostOut:
     """글에 추천·비추천 누르기"""
     return vote_service.set_vote(db, user, post_id, data.value)
 
@@ -97,19 +97,19 @@ def clear_vote(post_id: int, db: DbSession, user: CurrentUser) -> PostOut:
 
 
 @router.put("/api/forum/posts/{post_id}/pin")
-def pin_post(post_id: int, db: DbSession, user: CurrentUser) -> PostOut:
+def pin_post(post_id: int, db: DbSession, user: ActiveUser) -> PostOut:
     """글 고정 (이야기를 시작한 작가·관리자만, D-91)"""
     return forum_service.pin_post(db, user, post_id)
 
 
 @router.delete("/api/forum/posts/{post_id}/pin")
-def unpin_post(post_id: int, db: DbSession, user: CurrentUser) -> PostOut:
+def unpin_post(post_id: int, db: DbSession, user: ActiveUser) -> PostOut:
     """고정 해제"""
     return forum_service.unpin_post(db, user, post_id)
 
 
 @router.post("/api/forum/posts/{post_id}/reports", status_code=201)
-def report_post(post_id: int, data: ReportCreate, db: DbSession, user: CurrentUser) -> ReportOut:
+def report_post(post_id: int, data: ReportCreate, db: DbSession, user: ActiveUser) -> ReportOut:
     """커뮤니티 글 신고 (#32, F-10)"""
     report_service.report_post(db, user, post_id, data)
     return ReportOut()
@@ -117,7 +117,7 @@ def report_post(post_id: int, data: ReportCreate, db: DbSession, user: CurrentUs
 
 @router.post("/api/forum/comments/{comment_id}/reports", status_code=201)
 def report_comment(
-    comment_id: int, data: ReportCreate, db: DbSession, user: CurrentUser
+    comment_id: int, data: ReportCreate, db: DbSession, user: ActiveUser
 ) -> ReportOut:
     """댓글 신고 (#33, F-10)"""
     report_service.report_comment(db, user, comment_id, data)

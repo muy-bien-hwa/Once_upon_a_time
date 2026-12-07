@@ -16,7 +16,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import and_, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.errors import api_error
@@ -218,8 +218,11 @@ def list_books(db: Session, page: int, size: int) -> BookListOut:
     책이 몇 권이든 질의 수는 셋이다: 세기 한 번 · 목록 한 번 · 가지 셈 한 번.
     (가지마다 거슬러 올라가면 책 수만큼 질의가 늘어나므로 한 번에 묶어 센다 → branches.stats)
     """
-    # 숨김(removed) 문장이 끝인 책은 보이지 않음 — 다른 화면의 "없는 문장" 규칙과 같게
-    visible = Sentence.status != "removed"
+    # 숨김(removed) 문장이 끝인 책은 보이지 않음 — 다른 화면의 "없는 문장" 규칙과 같게.
+    # 운영자가 가렸거나(hidden_at) 거둔(removed_at) 책도 책꽂이에서 빠진다 (D-19)
+    visible = and_(
+        Sentence.status != "removed", Book.hidden_at.is_(None), Book.removed_at.is_(None)
+    )
     total = db.scalar(
         select(func.count())
         .select_from(Book)
@@ -263,7 +266,14 @@ def read_book(db: Session, book_id: int, user_id: int | None = None) -> BookOut:
         raise api_error(404, "BOOK_NOT_FOUND", "없는 책이에요")
 
     book, content, status, story_id, title, creator = row
-    path = sentences.get_path(db, book.sentence_id, user_id=user_id)
+    if book.removed_at is not None:
+        raise api_error(404, "BOOK_NOT_FOUND", "없는 책이에요")
+    if book.hidden_at is not None:
+        # 가려진 책은 책꽂이에서 빠지고, 주소를 아는 사람에게는 까닭을 알려 줌 (D-19)
+        raise api_error(404, "BOOK_HIDDEN", "신고 처리된 책이에요")
+    # 책 화면에서는 **자동으로 접힌 문장도 그대로 보인다** — 문장과 책은 별개 (D-19 결정 8).
+    # 운영자가 직접 가린 문장만 책에서도 가려진다
+    path = sentences.get_path(db, book.sentence_id, user_id=user_id, in_book=True)
     counted = branches.stats(db, [book.sentence_id])
     item = _to_list_item(book, content, status, story_id, title, creator, counted)
     return BookOut(**item.model_dump(), items=path.items)
@@ -425,8 +435,14 @@ def _counts(db: Session, proposal_id: int) -> tuple[int, int, int]:
 
 
 def _book_id_of(db: Session, sentence_id: int) -> int | None:
-    """그 가지가 이미 책이 되었는지 (됐으면 책 번호)"""
-    return db.scalar(select(Book.id).where(Book.sentence_id == sentence_id))
+    """그 가지가 이미 책이 되었는지 (됐으면 책 번호)
+
+    거둔 책은 세지 않는다 (D-19) → 운영자가 거둔 갈래는 **다시 펴낼 수 있고**,
+    읽기 화면의 도서관 칸도 "도서관에 있는 책"이라고 말하지 않는다
+    """
+    return db.scalar(
+        select(Book.id).where(Book.sentence_id == sentence_id, Book.removed_at.is_(None))
+    )
 
 
 def _to_proposal_out(

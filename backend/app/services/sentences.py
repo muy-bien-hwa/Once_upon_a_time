@@ -46,11 +46,15 @@ _child_count = (
 
 
 def fetch_sentences(
-    db: Session, *conditions: ColumnElement[bool], user_id: int | None = None
+    db: Session,
+    *conditions: ColumnElement[bool],
+    user_id: int | None = None,
+    in_book: bool = False,
 ) -> list[SentenceOut]:
     """조건에 맞는 문장들을 개수 정보와 함께 가져옴 (removed는 항상 뺌)
 
     user_id를 주면 "내가 누른 표"도 함께 붙임 (F-07)
+    in_book은 **도서관의 책 화면만** 참이다 (D-19) — 아래 _to_out 참고
     """
     stmt = (
         select(
@@ -65,7 +69,7 @@ def fetch_sentences(
         .join(User, User.id == Sentence.author_id)
         .where(Sentence.status != "removed", *conditions)
     )
-    return [_to_out(row, user_id) for row in db.execute(stmt)]
+    return [_to_out(row, user_id, in_book) for row in db.execute(stmt)]
 
 
 def _my_vote(user_id: int | None):
@@ -149,7 +153,9 @@ def search_for_quote(db: Session, story_id: int, q: str, page: int = 1) -> Quote
     return QuoteCandidateListOut(items=items, page=page, size=size, total=total)
 
 
-def get_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathOut:
+def get_path(
+    db: Session, sentence_id: int, user_id: int | None = None, in_book: bool = False
+) -> PathOut:
     """첫 문장부터 이 문장까지 (#6)
 
     한 가지(branch)가 무엇인지 정하는 길은 services/branches.py에 있다 — 읽기 화면과
@@ -162,11 +168,11 @@ def get_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathO
     모집은 누군가 그 가지를 읽을 때 결정되어야 한다. 빈자리를 보러 오는 자리가 바로 여기다.
     빈자리가 없는 가지에서는 질의가 하나도 늘지 않는다 (빈 목록이면 묻지 않으므로)
     """
-    path = _read_path(db, sentence_id, user_id)
+    path = _read_path(db, sentence_id, user_id, in_book)
     holes = _holes(path)
     # 자리가 채워졌으면 옛 줄이 사라지고 새 문장이 그 자리에 들어간다 → 가지를 다시 읽는다
     if fills.settle_due(db, holes):
-        path = _read_path(db, sentence_id, user_id)
+        path = _read_path(db, sentence_id, user_id, in_book)
         holes = _holes(path)
     path.fills = fills.summaries(db, holes)
     return path
@@ -177,10 +183,13 @@ def _holes(path: PathOut) -> list[int]:
     return [item.id for item in path.items if item.status == "deleted"]
 
 
-def _read_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathOut:
+def _read_path(
+    db: Session, sentence_id: int, user_id: int | None = None, in_book: bool = False
+) -> PathOut:
     ids = db.scalars(branches.path_ids(sentence_id)).all()
     items = sorted(
-        fetch_sentences(db, Sentence.id.in_(ids), user_id=user_id), key=lambda s: s.depth
+        fetch_sentences(db, Sentence.id.in_(ids), user_id=user_id, in_book=in_book),
+        key=lambda s: s.depth,
     )
     # 없는 문장이거나, 경로 중간에 숨김(removed) 문장이 있으면 404
     if not ids or len(items) != len(ids):
@@ -491,10 +500,17 @@ def _sort_key(sort: SentenceSort, user_id: int | None) -> Callable[[SentenceOut]
     )
 
 
-def _to_out(row: Row, viewer_id: int | None = None) -> SentenceOut:
+def _to_out(row: Row, viewer_id: int | None = None, in_book: bool = False) -> SentenceOut:
     sentence, nickname, up, down, children, mine, reported = row
     # 삭제된 문장·신고로 접힌 문장은 본문과 작성자를 보내지 않음 → 화면엔 문구만 (D-63·D-69)
-    hidden = sentence.status in ("deleted", "folded")
+    #
+    # **책 화면만 예외** (D-19 결정 8): 도서관의 책에서는 자동으로 접힌 문장도 그대로 보인다
+    # — 문장과 책은 별개이고, 완성된 작품을 신고 다섯 건으로 구멍 내지 않기 위해서.
+    # 운영자가 **직접** 가린 것은 책에서도 가린다 (사람이 두면 안 된다고 판단한 글이므로)
+    stays_in_book = (
+        in_book and sentence.status == "folded" and sentence.folded_by_operator_at is None
+    )
+    hidden = sentence.status in ("deleted", "folded") and not stays_in_book
     # 닉네임이 비어 있으면 탈퇴한 사람. 글자로 비교하지 않는 이유는 users.WITHDRAWN 참고
     gone = nickname is None
     return SentenceOut(

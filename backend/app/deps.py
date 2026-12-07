@@ -11,6 +11,7 @@ from app.db import SessionLocal
 from app.errors import api_error
 from app.models import User
 from app.security import COOKIE_NAME, read_token
+from app.services import moderation
 
 
 def get_db() -> Iterator[Session]:
@@ -50,7 +51,26 @@ def get_current_user(db: DbSession, request: Request) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
-def get_current_author(user: CurrentUser) -> User:
+def get_active_user(user: CurrentUser) -> User:
+    """쓰기를 할 수 있는 회원 — 이용이 제한되지 않은 사람 (D-19, 약관 제26조 ⑦)
+
+    규칙 한 줄: **제재 중에는 새로 쓰거나 누를 수 없고, 이미 한 것을 거두거나 지우는 것은 된다.**
+    - 막음: 이야기·문장·글·댓글 쓰기 · 후보 내기 · 표 주기 · 추천 · 신고 · 끝맺기 · 고정 · 관리자 지정
+    - 그대로: 내 글 지우기(약관 제22조 ①은 삭제를 회원의 권리로 둔다) · 표 거두기 · 탈퇴 · 읽기
+
+    읽기와 로그인을 막지 않는 까닭: **제재 안내를 보려면 들어올 수 있어야** 하기 때문이다
+    (사유 통지는 약관이 요구하는 일) → 마이페이지·알림함은 그대로 열어 둔다
+    """
+    notice = moderation.suspension_notice(user)
+    if notice is not None:
+        raise api_error(403, "ACCOUNT_SUSPENDED", notice)
+    return user
+
+
+ActiveUser = Annotated[User, Depends(get_active_user)]
+
+
+def get_current_author(user: ActiveUser) -> User:
     """글을 쓰려면 닉네임까지 정한 상태여야 함 (D-48) → 닉네임이 없으면 403"""
     if user.nickname is None:
         raise api_error(403, "NICKNAME_REQUIRED", "닉네임을 먼저 정해 주세요")

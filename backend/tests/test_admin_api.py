@@ -253,3 +253,85 @@ def test_only_long_handled_reports_are_purged(client, db_conn, operator, reporte
     assert client.post("/api/admin/reports/purge").json()["removed"] == 3
     # 아직 처리 안 한 신고 둘은 남아 있다
     assert client.get(f"/api/admin/reports/sentence/{reported}").json()["report_count"] == 2
+
+
+# ── 6. 이용 제한 (약관 제26조 ⑦) ──
+#
+# 규칙 한 줄: **새로 쓰거나 누르는 것은 막고, 이미 한 것을 거두거나 지우는 것은 둔다.**
+# (여기서는 편의상 운영자 자신을 막는다 — 로그인한 사람이 한 명이면 규칙은 똑같이 드러난다)
+
+
+def write_one(client, story, content="그래도 써 본다."):
+    return client.post(
+        f"/api/sentences/{story['sentence']['id']}/children", json={"content": content}
+    )
+
+
+def suspend(client, user_id, reason="반복 위반", until=None):
+    return client.put(
+        f"/api/admin/users/{user_id}/suspension", json={"reason": reason, "until": until}
+    )
+
+
+def test_a_suspended_member_cannot_write(client, operator, story):
+    """막힐 때 **사유가 그대로 돌아온다** — 약관이 사유 통지를 요구하므로"""
+    suspend(client, operator, reason="광고를 도배했어요")
+
+    blocked = write_one(client, story)
+
+    assert blocked.status_code == 403
+    assert blocked.json()["detail"]["code"] == "ACCOUNT_SUSPENDED"
+    assert "광고를 도배했어요" in blocked.json()["detail"]["message"]
+
+
+def test_a_suspended_member_can_still_delete_their_own_writing(client, operator, story):
+    """약관 제22조 ①은 삭제를 **회원의 권리**로 둔다 → 제재가 그 권리까지 뺏지는 않는다"""
+    mine = write_one(client, story, "지울 문장이다.").json()
+    suspend(client, operator)
+
+    assert client.delete(f"/api/sentences/{mine['id']}").status_code == 200
+
+
+def test_a_suspended_member_still_reads_and_hears_why(client, operator, story):
+    """읽기와 로그인은 막지 않는다 — **제재 안내를 보려면 들어올 수 있어야** 하므로"""
+    suspend(client, operator, reason="같은 글을 반복해서 올렸어요")
+
+    assert client.get(f"/api/sentences/{story['sentence']['id']}/path").status_code == 200
+    assert "같은 글을 반복해서 올렸어요" in client.get("/api/me").json()["suspension_notice"]
+    kinds = [row["kind"] for row in client.get("/api/me/notifications").json()["items"]]
+    assert "account_suspended" in kinds
+
+
+def test_an_open_ended_suspension_says_so(client, operator):
+    """기한을 비우면 무기한 (칸 하나로 "제재 없음"과 "무기한"을 가른다)"""
+    assert suspend(client, operator).json()["suspended_until"] is None
+    assert "따로 풀릴 때까지" in client.get("/api/me").json()["suspension_notice"]
+
+
+def test_a_suspension_with_a_date_ends_by_itself(client, operator, story):
+    """기한이 지나면 **저절로** 풀린다 — 시계로 도는 일꾼이 없으므로 볼 때마다 견준다"""
+    gone = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+    suspend(client, operator, until=gone)
+
+    assert client.get("/api/me").json()["suspension_notice"] is None
+    assert write_one(client, story).status_code == 201
+
+
+def test_lifting_it_opens_writing_again(client, operator, story):
+    suspend(client, operator)
+    client.delete(f"/api/admin/users/{operator}/suspension")
+
+    assert client.get("/api/me").json()["suspension_notice"] is None
+    assert write_one(client, story).status_code == 201
+
+
+def test_a_suspension_must_say_why(client, operator):
+    """사유 없이 막을 수 없다 (DB도 같은 규칙을 지킨다 — test_constraints)"""
+    assert suspend(client, operator, reason="").status_code == 422
+
+
+def test_only_the_operator_can_suspend(client, seed):
+    """운영자가 아니면 이 주소도 없는 쪽이다"""
+    answer = client.put(f"/api/admin/users/{seed['voter']}/suspension", json={"reason": "아무거나"})
+
+    assert answer.status_code == 404

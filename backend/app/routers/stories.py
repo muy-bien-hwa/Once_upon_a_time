@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.deps import CurrentAuthor, CurrentUser, DbSession, OptionalUser
+from app.deps import ActiveUser, CurrentAuthor, CurrentUser, DbSession, OptionalUser
 from app.schemas.sentence import QuoteCandidateListOut, StoryMapOut
 from app.schemas.story import (
     StoryAuthorsOut,
@@ -66,7 +66,7 @@ def get_story_map(story_id: int, db: DbSession) -> StoryMapOut:
 
 
 @router.put("/{story_id}/recommendation")
-def add_recommendation(story_id: int, db: DbSession, user: CurrentUser) -> StoryOut:
+def add_recommendation(story_id: int, db: DbSession, user: ActiveUser) -> StoryOut:
     """추천 누르기 (F-13)"""
     return recommendation_service.add_recommendation(db, user, story_id)
 
@@ -85,7 +85,7 @@ def list_authors(story_id: int, db: DbSession, user: OptionalUser) -> StoryAutho
 
 @router.put("/{story_id}/managers/{user_id}")
 def appoint_manager(
-    story_id: int, user_id: int, db: DbSession, user: CurrentUser
+    story_id: int, user_id: int, db: DbSession, user: ActiveUser
 ) -> StoryAuthorsOut:
     """관리자로 임명 (이야기를 시작한 작가만)"""
     return manager_service.appoint(db, user, story_id, user_id)
@@ -93,7 +93,7 @@ def appoint_manager(
 
 @router.delete("/{story_id}/managers/{user_id}")
 def dismiss_manager(
-    story_id: int, user_id: int, db: DbSession, user: CurrentUser
+    story_id: int, user_id: int, db: DbSession, user: ActiveUser
 ) -> StoryAuthorsOut:
     """관리자 권한 거두기"""
     return manager_service.dismiss(db, user, story_id, user_id)

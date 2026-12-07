@@ -84,6 +84,16 @@ class Sentence(
     # 이미 펴낸 책의 빈 자리에 나중에 글이 채워져 책 내용이 바뀐다
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # ── 운영자가 **직접** 가린 문장 (D-19) ──
+    # 접히는 길은 둘이다: 신고가 기준만큼 쌓여 **자동으로** 접히는 것과, 운영자가 글을 읽고
+    # "이건 두면 안 된다"고 **직접** 가리는 것. status만으로는 둘이 구분되지 않아 칸을 하나 둔다.
+    #
+    # 쓰는 곳은 **책 화면 하나뿐**이다 (D-19 결정 8): 도서관의 책에서는 자동으로 접힌 문장도
+    # 그대로 보인다(문장과 책은 별개) — 완성된 작품을 다수결로 구멍 내지 않으려고.
+    # 하지만 운영자가 직접 가린 것은 보통 불법 정보·개인정보라, 그것까지 도서관에 남으면
+    # 가릴 방법이 책 전체를 가리는 것뿐이 되고 죄 없는 작가들의 글까지 함께 사라진다
+    folded_by_operator_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
 
 class SentenceVote(CreatedAtMixin, Base):
     __tablename__ = "sentence_votes"

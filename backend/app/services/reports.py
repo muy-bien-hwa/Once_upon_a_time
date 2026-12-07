@@ -15,7 +15,7 @@ from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from app.config import settings
 from app.errors import api_error
-from app.models import ForumComment, ForumPost, Report, Sentence, User
+from app.models import Book, ForumComment, ForumPost, Report, Sentence, User
 from app.schemas.report import ReportCreate
 from app.services import notifications
 from app.services.forum import post_gone
@@ -75,6 +75,33 @@ def report_comment(db: Session, user: User, comment_id: int, data: ReportCreate)
         "댓글",
         {"story_id": post.story_id, "post_id": post.id},
     )
+
+
+def report_book(db: Session, user: User, book_id: int, data: ReportCreate) -> None:
+    """도서관의 책 신고 (#66, D-19)
+
+    **자동으로 가려지지 않는다.** 신고는 쌓이기만 하고 운영자가 보고 가린다 —
+    책 한 권에는 여러 작가의 문장이 통째로 들어 있어 몇 사람이 짜면 남의 작품을 지울 수 있고,
+    작가들의 펴내기 투표(D-107)를 신고 몇 건이 뒤집는 모양이 되기 때문.
+    "자기 것은 신고 못 함" 규칙도 없다 — 책에는 주인이 한 사람이 아니다
+    """
+    _check_detail(data)
+    book = db.get(Book, book_id)
+    if book is None or book.removed_at is not None:
+        raise api_error(404, "BOOK_NOT_FOUND", "없는 책이에요")
+    if book.hidden_at is not None:
+        # 이미 가려진 것에는 신고하지 않음 (문장·글과 같은 결, D-82)
+        raise api_error(409, "REPORT_NOT_ALLOWED", "지금은 신고할 수 없는 책이에요")
+
+    saved = db.scalar(
+        insert(Report)
+        .values(reporter_id=user.id, book_id=book_id, reason=data.reason, detail=data.detail)
+        .on_conflict_do_nothing(index_elements=[Report.book_id, Report.reporter_id])
+        .returning(Report.id)
+    )
+    if saved is None:
+        raise api_error(409, "ALREADY_REPORTED", "이미 신고한 책이에요")
+    db.commit()
 
 
 def _check_detail(data: ReportCreate) -> None:

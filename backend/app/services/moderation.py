@@ -11,22 +11,31 @@ DB에 "관리자" 칸을 두지 않은 까닭도 거기 적혀 있다.
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from app.errors import api_error
-from app.models import ForumComment, ForumPost, Report, Sentence, Story, User
+from app.models import Book, ForumComment, ForumPost, Report, Sentence, Story, User
 from app.models.report import REASONS
 from app.schemas.admin import (
+    BookDetail,
+    BookPile,
     ModerationAction,
     ModerationKind,
     ReportDetail,
     ReportPile,
     ReportPileList,
     ReportRow,
+    SuspensionCreate,
+    SuspensionOut,
 )
+from app.services import branches, notifications
 from app.services import reports as report_service
 from app.services import users as user_service
+from app.timeutil import KST
+
+# 이야기를 시작한 작가 이름 (탈퇴하면 비므로 대신 쓸 이름을 넣어 둠)
+_creator = func.coalesce(User.nickname, user_service.WITHDRAWN)
 
 # 목록에 한 번에 보여 줄 줄 수 (더 보려면 늘려서 다시 부름)
 DEFAULT_LIMIT = 50
@@ -79,7 +88,12 @@ def pile(db: Session, kinds: list[str] | None = None, limit: int = DEFAULT_LIMIT
     rows = [row for kind in chosen for row in _piled(db, kind)]
     # 종류가 섞여 있어도 신고가 많은 것부터, 같으면 최근 신고부터
     rows.sort(key=lambda item: (item.report_count, item.last_reported_at), reverse=True)
-    return ReportPileList(items=rows[:limit], total=len(rows), purgeable=purgeable(db))
+    return ReportPileList(
+        items=rows[:limit],
+        books=reported_books(db),
+        total=len(rows),
+        purgeable=purgeable(db),
+    )
 
 
 def purgeable(db: Session, keep: timedelta = report_service.HANDLED_KEEP) -> int:
@@ -215,17 +229,7 @@ def detail(db: Session, kind: ModerationKind, target_id: int) -> ReportDetail:
         created_at=target.created_at,
         total_count=total,
         warning=_warning(kind, target),
-        reports=[
-            ReportRow(
-                created_at=report.created_at,
-                reporter_nickname=nickname,
-                reason=report.reason,
-                reason_label=REASON_LABELS.get(report.reason, report.reason),
-                detail=report.detail,
-                resolved_at=report.resolved_at,
-            )
-            for report, nickname in rows
-        ],
+        reports=[_to_report_row(report, nickname) for report, nickname in rows],
     )
 
 
@@ -278,6 +282,9 @@ def act(
 
     if status is not None:
         target.status = status
+    if kind == "sentence" and action in ("fold", "unfold"):
+        # 자동 접힘과 **직접 가린 것**을 갈라 둔다 — 책 화면만 이 값을 본다 (D-19 결정 8)
+        target.folded_by_operator_at = datetime.now(UTC) if action == "fold" else None
     # 상태를 바꾼 것도 이 안에서 함께 저장됨 (mark_handled가 commit한다)
     report_service.mark_handled(db, TARGETS[kind].column, target_id)
     return detail(db, kind, target_id)
@@ -290,3 +297,217 @@ def purge(db: Session, keep: timedelta = report_service.HANDLED_KEEP) -> int:
     지우는 일 자체는 신고를 다루는 곳(services/reports.py)에 한 번만 두고 여기서는 부르기만 한다
     """
     return report_service.purge_handled(db, keep)
+
+
+# ── 책 (D-19) ──
+#
+# 책에는 **자동 접힘이 없다.** 신고는 쌓이기만 하고 운영자가 보고 가린다 (services/reports.py).
+# 그래서 목록에서 문장·글·댓글과 따로 보여 준다 — 운영자가 보지 않으면 아무 일도 일어나지 않으므로
+
+
+def reported_books(db: Session) -> list[BookPile]:
+    """신고가 쌓인 책들 (아직 처리하지 않은 신고 기준, 많은 순)"""
+    count = func.count(Report.id)
+    latest = func.max(Report.created_at)
+    rows = db.execute(
+        select(Book, Story.title, _creator, count, latest)
+        .join(Sentence, Sentence.id == Book.sentence_id)
+        .join(Story, Story.id == Sentence.story_id)
+        .join(User, User.id == Story.creator_id)
+        .join(Report, Report.book_id == Book.id)
+        .where(Book.removed_at.is_(None), Report.resolved_at.is_(None))
+        .group_by(Book.id, Story.title, User.nickname)
+        .order_by(count.desc(), latest.desc())
+    ).all()
+    counted = branches.stats(db, [book.sentence_id for book, *_ in rows])
+    return [
+        _to_book_pile(book, title, creator, counted, number, last)
+        for book, title, creator, number, last in rows
+    ]
+
+
+def book(db: Session, book_id: int) -> BookDetail:
+    """책 하나 — 지금 상태와 신고 내역 (#67)"""
+    row = db.execute(
+        select(Book, Story.title, _creator)
+        .join(Sentence, Sentence.id == Book.sentence_id)
+        .join(Story, Story.id == Sentence.story_id)
+        .join(User, User.id == Story.creator_id)
+        .where(Book.id == book_id)
+    ).first()
+    if row is None:
+        raise api_error(404, "BOOK_NOT_FOUND", "없는 책이에요")
+
+    found, title, creator = row
+    counted = branches.stats(db, [found.sentence_id])
+    stats = counted.get(found.sentence_id, branches.EMPTY)
+    rows = db.execute(
+        select(Report, func.coalesce(User.nickname, user_service.WITHDRAWN))
+        .join(User, User.id == Report.reporter_id)
+        .where(Report.book_id == book_id)
+        .order_by(Report.created_at)
+    ).all()
+    waiting = sum(1 for report, _ in rows if report.resolved_at is None)
+
+    return BookDetail(
+        **_to_book_pile(found, title, creator, counted, waiting, _last(rows)).model_dump(),
+        published_at=found.published_at,
+        sentence_count=stats.sentences,
+        author_count=stats.authors,
+        removed_at=found.removed_at,
+        reports=[_to_report_row(report, nickname) for report, nickname in rows],
+    )
+
+
+def hide_book(db: Session, book_id: int) -> BookDetail:
+    """책을 가림 (#68) — 책꽂이에서 빠지고 주소로 들어가면 안내만 뜸
+
+    **가리는 것은 책뿐**이다. 그 갈래를 이야기 쪽(`/s/번호`)에서 읽는 것은 그대로다 —
+    문장과 책은 별개라는 결정과 같은 결 (D-19)
+    """
+    found = _living_book(db, book_id)
+    if found.hidden_at is not None:
+        raise api_error(409, "ALREADY_IN_STATE", "이미 가린 책이에요")
+    found.hidden_at = datetime.now(UTC)
+    report_service.mark_handled(db, Report.book_id, book_id)
+    return book(db, book_id)
+
+
+def unhide_book(db: Session, book_id: int) -> BookDetail:
+    """가린 책을 다시 보이게 함 (#69)"""
+    found = _living_book(db, book_id)
+    found.hidden_at = None
+    report_service.mark_handled(db, Report.book_id, book_id)
+    return book(db, book_id)
+
+
+def take_back_book(db: Session, book_id: int) -> BookDetail:
+    """책을 거둠 (#70, D-19 — 회원에게는 없는 기능, 운영자만)
+
+    줄은 **지우지 않는다** — 왜 사라졌는지 설명할 수 있는 유일한 기록이므로.
+    거두면 그 갈래의 잠금도 함께 푼다: 잠근 까닭이 "책과 이야기가 달라지지 않게"인데
+    책이 없어졌으므로 달라질 책이 없다 → 다시 삭제·끝 거두기·끼워넣기를 할 수 있다
+    """
+    found = _living_book(db, book_id)
+    found.removed_at = datetime.now(UTC)
+    _unlock_branch(db, found.sentence_id)
+    report_service.mark_handled(db, Report.book_id, book_id)
+    return book(db, book_id)
+
+
+def _living_book(db: Session, book_id: int) -> Book:
+    found = db.get(Book, book_id)
+    if found is None or found.removed_at is not None:
+        raise api_error(404, "BOOK_NOT_FOUND", "없는 책이에요")
+    return found
+
+
+def _unlock_branch(db: Session, sentence_id: int) -> None:
+    """그 갈래의 잠금을 풂 — **다른 책이 아직 쓰고 있는 문장은 빼고**
+
+    가지들은 앞부분을 함께 쓴다. 책 둘이 같은 앞 문장을 지나가는데 한 권을 거뒀다고
+    그 문장까지 풀면 남은 책의 글자가 바뀔 수 있다. 책 수는 많지 않으므로
+    살아 있는 책들의 길을 모아 빼는 것으로 충분하다
+    """
+    others = db.scalars(
+        select(Book.sentence_id).where(Book.removed_at.is_(None), Book.sentence_id != sentence_id)
+    ).all()
+    keep: set[int] = set()
+    for other in others:
+        keep.update(db.scalars(branches.path_ids(other)))
+
+    free = [sid for sid in db.scalars(branches.path_ids(sentence_id)) if sid not in keep]
+    if free:
+        db.execute(update(Sentence).where(Sentence.id.in_(free)).values(locked_at=None))
+
+
+def _to_book_pile(found: Book, title: str, creator: str, counted, number: int, last) -> BookPile:
+    stats = counted.get(found.sentence_id, branches.EMPTY)
+    others = stats.authors - 1
+    return BookPile(
+        id=found.id,
+        story_title=title,
+        authors=f"{creator} 외 {others}명" if others > 0 else creator,
+        hidden=found.hidden_at is not None,
+        report_count=number,
+        last_reported_at=last,
+        url=f"/library/books/{found.id}",
+    )
+
+
+def _to_report_row(report: Report, nickname: str) -> ReportRow:
+    return ReportRow(
+        created_at=report.created_at,
+        reporter_nickname=nickname,
+        reason=report.reason,
+        reason_label=REASON_LABELS.get(report.reason, report.reason),
+        detail=report.detail,
+        resolved_at=report.resolved_at,
+    )
+
+
+# ── 이용 제한 (D-19, 약관 제26조 ⑦) ──
+
+
+def suspend(db: Session, user_id: int, data: SuspensionCreate) -> SuspensionOut:
+    """회원의 이용을 제한함 (#71)
+
+    막는 것은 **쓰기 전부**다 (문장·이야기·글·댓글·투표·추천·신고·후보 내기).
+    읽기와 로그인은 그대로 둔다 — 제재 안내를 보려면 들어올 수 있어야 하기 때문.
+
+    사유는 비울 수 없다 (약관 제26조 ⑦이 사유 통지를 요구) → 알림으로 바로 알리고,
+    마이페이지의 띠에도 같은 글이 뜬다 (알림을 꺼 두었어도 띠는 뜸)
+    """
+    user = _member(db, user_id)
+    user.suspended_at = datetime.now(UTC)
+    user.suspended_until = data.until
+    user.suspend_reason = data.reason
+    # 그 일을 한 사람(운영자)은 담지 않는다 — 신고 처리와 같다 (누가 눌렀는지는 알리지 않음)
+    notifications.notify(db, user.id, "account_suspended")
+    db.commit()
+    return _to_suspension(user)
+
+
+def lift(db: Session, user_id: int) -> SuspensionOut:
+    """제한을 풂 (#72) — 걸려 있지 않아도 그냥 성공 (표 거두기와 같은 방식)"""
+    user = _member(db, user_id)
+    user.suspended_at = None
+    user.suspended_until = None
+    user.suspend_reason = None
+    db.commit()
+    return _to_suspension(user)
+
+
+def suspension_notice(user: User) -> str | None:
+    """지금 막혀 있으면 본인에게 보여 줄 한 줄 (아니면 None)
+
+    기한이 지나면 **저절로 풀린다** — 시계로 도는 일꾼이 없으므로 줄을 비우지 않고
+    볼 때마다 견준다 (펴내기·끼워넣기가 기간을 다루는 방식과 같다)
+    """
+    if user.suspended_at is None:
+        return None
+    if user.suspended_until is not None and user.suspended_until <= datetime.now(UTC):
+        return None
+    when = (
+        f"{user.suspended_until.astimezone(KST):%Y.%m.%d %H:%M}까지"
+        if user.suspended_until
+        else "따로 풀릴 때까지"
+    )
+    return f"이용이 제한되었어요 ({when}). 사유: {user.suspend_reason}"
+
+
+def _member(db: Session, user_id: int) -> User:
+    user = db.get(User, user_id)
+    if user is None or user.deleted_at is not None:
+        raise api_error(404, "USER_NOT_FOUND", "없는 회원이에요")
+    return user
+
+
+def _to_suspension(user: User) -> SuspensionOut:
+    return SuspensionOut(
+        user_id=user.id,
+        nickname=user_service.name_of(user.nickname),
+        suspended_at=user.suspended_at,
+        suspended_until=user.suspended_until,
+        reason=user.suspend_reason,
+    )

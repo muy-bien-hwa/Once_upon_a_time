@@ -29,6 +29,7 @@ from app.schemas.profile import (
 )
 from app.schemas.user import MeOut, NicknameUpdate
 from app.security import COOKIE_NAME
+from app.services import moderation
 from app.services import notifications as notification_service
 from app.services import profiles as profile_service
 from app.services import users as user_service
@@ -88,6 +89,7 @@ def _to_out(user: User) -> MeOut:
         nickname=user.nickname,
         nickname_editable_at=_editable_at(user),
         is_operator=user.id in settings.operator_ids,
+        suspension_notice=moderation.suspension_notice(user),
     )
 
 
