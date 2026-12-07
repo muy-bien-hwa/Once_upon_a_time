@@ -679,15 +679,21 @@ def test_opening_a_round_tells_the_people_next_to_the_hole(client, acting, hole)
     """
     offer(client, acting, hole["first"], hole["gap"], "모집을 여는 후보다.")
 
-    def kinds_of(user_id: int) -> list[str]:
+    def rows_of(user_id: int) -> list[dict]:
         acting(user_id)
-        return [item["kind"] for item in client.get("/api/me/notifications").json()["items"]]
+        return client.get("/api/me/notifications").json()["items"]
 
-    assert "fill_opened" in kinds_of(hole["gapper"])
-    assert "fill_opened" in kinds_of(hole["writer"])
+    opened = rows_of(hole["gapper"])
+    assert [row["kind"] for row in opened] == ["fill_opened"]
+    # 가리키는 것은 빈자리 그 줄 → 그 번호로 가지를 열면 모집 창이 거기 있다
+    assert opened[0]["sentence_id"] == hole["gap"]
+    # **첫 후보를 낸 사람 이름을 담지 않는다** — 여는 버튼이 없어 "열었다 = 후보를 냈다"이므로
+    # 이름을 담으면 후보를 숨긴 뜻이 없어진다 (schemas/fill.py 맨 위)
+    assert opened[0]["actor_nickname"] is None
+    assert [row["kind"] for row in rows_of(hole["writer"])] == ["fill_opened"]
     # 상관없는 사람과 후보를 낸 본인에게는 안 간다 (자기가 한 일은 자기에게 안 알림)
-    assert kinds_of(hole["other"]) == []
-    assert kinds_of(hole["first"]) == []
+    assert rows_of(hole["other"]) == []
+    assert rows_of(hole["first"]) == []
 
 
 def test_the_result_notification_points_at_the_bots_post(client, acting, db_conn, db_session, hole):

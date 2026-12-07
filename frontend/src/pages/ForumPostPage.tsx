@@ -13,6 +13,7 @@ import Notice from '../components/Notice.tsx'
 import PinButton from '../components/PinButton.tsx'
 import PostVote from '../components/PostVote.tsx'
 import ReportButton from '../components/ReportButton.tsx'
+import SystemBadge from '../components/SystemBadge.tsx'
 import { useMe } from '../lib/useMe.ts'
 import { formatDate, formatTimeAgo } from '../lib/time.ts'
 
@@ -115,13 +116,19 @@ export default function ForumPostPage() {
                         <AuthorLink
                           nickname={post!.author_nickname}
                           withdrawn={post!.author_withdrawn}
+                          system={post!.author_system}
                           className="font-medium text-stone-600"
                         />
                         {/* 단계 배지는 커뮤니티에만 — 이야기 문장 옆에는 붙이지 않음 (6-8) */}
-                        <LevelBadge
-                          name={post!.author_level_name}
-                          label={post!.author_level_label}
-                        />
+                        {/* 관리자 봇에게는 단계가 없으므로 그 자리에 "운영" 딱지 (D-108) */}
+                        {post!.author_system ? (
+                          <SystemBadge />
+                        ) : (
+                          <LevelBadge
+                            name={post!.author_level_name}
+                            label={post!.author_level_label}
+                          />
+                        )}
                         <span aria-hidden className="text-stone-300">
                           ·
                         </span>

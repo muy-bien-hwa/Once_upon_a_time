@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { fetchChildren, fetchPath, type SentenceSort } from '../api/sentences.ts'
 import { fetchStory } from '../api/stories.ts'
 import DeleteSentenceButton from '../components/DeleteSentenceButton.tsx'
+import FillDialog from '../components/FillDialog.tsx'
 import ForumPanel from '../components/ForumPanel.tsx'
 import { NarrowIcon, WideIcon } from '../components/icons.tsx'
 import Notice from '../components/Notice.tsx'
@@ -55,6 +56,15 @@ export default function SentenceReadPage() {
     setSearchParams(params, { replace: true })
   }
 
+  // 빈자리 창(?fill=빈자리번호) — 주소에 두는 까닭은 알림에서 바로 그 모집으로 올 수 있어서 (D-108)
+  // 넓게 보기와 같이 뒤로 가기에는 쌓지 않음 (창을 여는 것은 읽던 자리를 옮기는 일이 아니므로)
+  function showFill(sentenceId: number | null) {
+    const params = new URLSearchParams(searchParams)
+    if (sentenceId === null) params.delete('fill')
+    else params.set('fill', String(sentenceId))
+    setSearchParams(params, { replace: true })
+  }
+
   const pathQuery = useQuery({
     queryKey: ['path', id],
     queryFn: ({ signal }) => fetchPath(id, signal),
@@ -83,6 +93,9 @@ export default function SentenceReadPage() {
   // (같은 열쇠를 도서관 칸(BranchBookPanel)도 쓰므로 서버에는 한 번만 묻는다)
   const branchBook = useBranchProposal(current)
   const published = branchBook.data?.book_id != null
+  // 주소가 가리키는 빈자리가 **이 가지에 실제로 있을 때만** 창을 띄움 (잘못된 번호는 조용히 무시)
+  const asked = Number(searchParams.get('fill'))
+  const openFill = pathQuery.data?.fills.some((hole) => hole.sentence_id === asked) ? asked : null
 
   return (
     <main className="min-h-screen bg-paper px-4 py-6 sm:px-6">
@@ -149,7 +162,11 @@ export default function SentenceReadPage() {
                     />
                   </span>
                 </div>
-                <StoryPages items={pathQuery.data.items} />
+                <StoryPages
+                  items={pathQuery.data.items}
+                  fills={pathQuery.data.fills}
+                  onOpenFill={showFill}
+                />
               </section>
 
               {/* 오른쪽 = 고른 탭의 칸 (2026-11-26) */}
@@ -227,6 +244,11 @@ export default function SentenceReadPage() {
             </div>
           )}
         </div>
+
+        {/* 빈자리 창은 열었을 때만 만들어짐 — 열기 전에는 서버에 묻지 않음 (작가 정보 창과 같은 방식) */}
+        {openFill !== null && (
+          <FillDialog sentenceId={openFill} onClose={() => showFill(null)} />
+        )}
       </div>
     </main>
   )

@@ -24,6 +24,11 @@ export const LINES: Record<NotificationKind, { actor: boolean; text: string }> =
   branch_ended: { actor: true, text: '님이 내 문장이 담긴 갈래를 끝맺었어요' },
   book_vote_opened: { actor: true, text: '님이 내 문장이 담긴 갈래를 도서관에 올리자고 했어요' },
   book_published: { actor: false, text: '내 문장이 담긴 갈래가 도서관의 책이 되었어요' },
+  // 끼워넣기 둘은 사람 이름을 붙이지 않음 (D-108)
+  // - 열림: 여는 버튼이 없어 "열었다 = 첫 후보를 냈다" → 이름을 적으면 후보가 드러남
+  // - 결과: 아무도 누르지 않았음, 기간이 끝나서 결정된 것 (book_published와 같은 결)
+  fill_opened: { actor: false, text: '빈자리에 끼워넣을 문장을 모으고 있어요' },
+  fill_decided: { actor: false, text: '빈자리 끼워넣기 결과가 나왔어요' },
   sentence_up: { actor: true, text: '님이 내 문장을 추천했어요' },
   post_up: { actor: true, text: '님이 내 글을 추천했어요' },
   post_comment: { actor: true, text: '님이 내 글에 댓글을 달았어요' },
@@ -39,6 +44,8 @@ export const SETTING_LABELS: Record<NotificationKind, string> = {
   branch_ended: '내 문장이 담긴 갈래를 누가 끝맺었을 때',
   book_vote_opened: '내 문장이 담긴 갈래를 도서관에 올리자는 투표가 열렸을 때',
   book_published: '내 문장이 담긴 갈래가 도서관의 책이 되었을 때',
+  fill_opened: '내가 지운 자리나 내 문장 앞 빈자리에 끼워넣기 모집이 열렸을 때',
+  fill_decided: '끼워넣기 모집이 끝나 결과가 나왔을 때',
   sentence_up: '내 문장이 추천받았을 때',
   post_up: '내 글이 추천받았을 때',
   post_comment: '내 글에 댓글이 달렸을 때',

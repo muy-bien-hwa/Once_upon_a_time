@@ -20,6 +20,9 @@ export type PostSummary = {
   author_level_name: string | null
   // 서버가 만들어 보내는 문구 ("「개」 단계")
   author_level_label: string
+  // 관리자 봇이 쓴 글인지 (끼워넣기 결과 글 등, D-108) → 이름 옆에 "운영" 딱지
+  // 닉네임 글자로는 가릴 수 없음: "관리자봇"이라는 이름은 사람도 쓸 수 있으므로
+  author_system: boolean
   status: 'active' | 'folded'
   created_at: string
   up_count: number

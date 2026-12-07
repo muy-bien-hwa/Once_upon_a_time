@@ -150,7 +150,7 @@ def add_candidate(db: Session, user: User, sentence_id: int, content: str) -> Fi
         found = FillRound(sentence_id=slot.id, closes_at=datetime.now(UTC) + FILL_DAYS)
         db.add(found)
         db.flush()
-        _notify_opened(db, user, slot, found)
+        _notify_opened(db, user, slot)
     elif db.scalar(
         select(FillCandidate.id).where(
             FillCandidate.round_id == found.id, FillCandidate.author_id == user.id
@@ -342,18 +342,21 @@ def _interested(db: Session, slot: Sentence) -> set[int]:
     return {slot.author_id, *kids}
 
 
-def _notify_opened(db: Session, user: User, slot: Sentence, found: FillRound) -> None:
+def _notify_opened(db: Session, user: User, slot: Sentence) -> None:
     """ "이 빈자리에 끼워넣기 모집이 열렸어요" (D-108)
 
-    후보를 낸 사람은 문(notify)이 걸러 준다 (자기가 한 일) → 여기서 다시 보지 않는다.
+    **그 일을 한 사람을 담지 않는다.** 모집을 여는 버튼이 없으니 여는 사람 = 첫 후보를 낸 사람인데,
+    이름을 담으면 "그 사람이 후보를 냈다"가 드러난다 — 후보 이름은 어디에도 담지 않는다
+    (schemas/fill.py 맨 위). 그래서 notify의 actor 걸러내기를 쓸 수 없고, 자기 일은 여기서 건너뛴다.
     가리키는 것은 **빈자리 그 줄**이다: 그 번호로 가지를 열면 모집 창이 그 자리에 있다
     """
     for user_id in _interested(db, slot):
+        if user_id == user.id:
+            continue
         notifications.notify(
             db,
             user_id,
             "fill_opened",
-            actor_id=user.id,
             story_id=slot.story_id,
             sentence_id=slot.id,
         )

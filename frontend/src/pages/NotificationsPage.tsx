@@ -218,7 +218,10 @@ function NotificationRow({ item, onRead }: { item: Notification; onRead: () => v
   const to = targetOf(item)
   // 가리키는 글·문장이 있는데 본문이 없으면 지워졌거나 가려진 것
   // (단계 오름·관리자 지정처럼 애초에 글을 가리키지 않는 알림에는 이 줄을 붙이지 않음)
-  const pointsAtText = item.sentence_id !== null || item.post_id !== null || item.comment_id !== null
+  // 끼워넣기 모집은 **빈자리**를 가리키므로 본문이 없는 게 정상 → 이 줄을 붙이지 않음 (D-108)
+  const pointsAtText =
+    item.kind !== 'fill_opened' &&
+    (item.sentence_id !== null || item.post_id !== null || item.comment_id !== null)
 
   return (
     <li
@@ -340,6 +343,13 @@ function targetOf(item: Notification): string | null {
     case 'book_vote_opened':
     case 'book_published':
       return item.sentence_id === null ? null : `/s/${item.sentence_id}`
+    // 모집은 **빈자리 그 줄**을 가리킴 (D-108) → 그 번호로 가지를 열고 모집 창까지 펼친다
+    // (그 사이 자리가 채워졌으면 옛 줄이 사라져 "없거나 사라진 문장" 화면이 나온다 — 알려진 한계)
+    case 'fill_opened':
+      return item.sentence_id === null ? null : `/s/${item.sentence_id}?fill=${item.sentence_id}`
+    // 결과는 관리자 봇의 글 하나에 다 적혀 있음 (당선 문장·낙선 후보·표 수)
+    case 'fill_decided':
+      return item.post_id === null ? null : `/forum/posts/${item.post_id}`
     case 'post_up':
     case 'post_comment':
     case 'comment_reply':

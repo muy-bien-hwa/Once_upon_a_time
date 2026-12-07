@@ -1,7 +1,7 @@
 // 알림 (6-10) — 모두 로그인한 사람의 것만 (/api/me)
 import { apiGet, apiPost, apiPut } from './client.ts'
 
-// 알림 종류 열한 가지 (백엔드와 같은 이름)
+// 알림 종류 열세 가지 (백엔드와 같은 이름)
 export type NotificationKind =
   | 'sentence_continued'
   // 내 문장이 담긴 갈래를 누가 끝맺음 (D-105)
@@ -10,6 +10,11 @@ export type NotificationKind =
   | 'book_vote_opened'
   // 그 갈래가 책이 되어 도서관에 들어감 (D-107)
   | 'book_published'
+  // 내가 지운 자리(또는 내 문장 바로 앞 빈자리)에 끼워넣기 모집이 열림 (D-108)
+  // **누가 열었는지는 오지 않는다** — 여는 버튼이 없어 "열었다 = 후보를 냈다"이므로
+  | 'fill_opened'
+  // 그 모집이 끝나 결과가 나옴 (D-108) — 관리자 봇의 결과 글을 가리킴
+  | 'fill_decided'
   | 'sentence_up'
   | 'post_up'
   | 'post_comment'

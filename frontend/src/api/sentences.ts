@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from './client.ts'
+import type { FillSummary } from './fills.ts'
 
 // 백엔드 app/schemas/sentence.py와 같은 모양
 export type SentenceStatus = 'active' | 'folded' | 'deleted'
@@ -37,6 +38,8 @@ export type SentencePath = {
   story: { id: number; title: string }
   // 첫 문장 → 지금 문장 순서
   items: Sentence[]
+  // 이 가지에 있는 "삭제된 문장" 자리들 (끼워넣기, D-108) — 빈자리가 없으면 빈 목록
+  fills: FillSummary[]
 }
 
 // 기본(투표 + 최신성) · 추천순 · 날짜순 (D-60)

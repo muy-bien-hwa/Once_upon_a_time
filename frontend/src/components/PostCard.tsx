@@ -5,6 +5,7 @@ import AuthorLink from './AuthorLink.tsx'
 import { CaretDown, CaretUp } from './icons.tsx'
 import LevelBadge from './LevelBadge.tsx'
 import PostVote from './PostVote.tsx'
+import SystemBadge from './SystemBadge.tsx'
 
 // 커뮤니티 글 목록의 한 줄 (D-42·D-91)
 // 왼쪽 표 칸 · 가운데 제목과 인용 · 아래 작성자와 댓글 수
@@ -52,13 +53,16 @@ export default function PostCard({ post, from }: { post: PostSummary; from?: num
               <AuthorLink
                 nickname={post.author_nickname}
                 withdrawn={post.author_withdrawn}
+                system={post.author_system}
                 className="font-medium text-stone-600"
               />
               {/* 단계 배지는 커뮤니티에만 — 이야기 문장 옆에는 붙이지 않음 (6-8) */}
-              <LevelBadge
-                name={post.author_level_name}
-                label={post.author_level_label}
-              />
+              {/* 관리자 봇에게는 단계가 없으므로 그 자리에 "운영" 딱지 (D-108) */}
+              {post.author_system ? (
+                <SystemBadge />
+              ) : (
+                <LevelBadge name={post.author_level_name} label={post.author_level_label} />
+              )}
               <span aria-hidden className="text-stone-300">
                 ·
               </span>
