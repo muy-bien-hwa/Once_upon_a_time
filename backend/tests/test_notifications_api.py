@@ -140,11 +140,11 @@ def switch(client, kind: str, enabled: bool):
 # ── 종류 표 ──
 
 
-def test_the_schema_knows_exactly_the_thirteen_kinds():
+def test_the_schema_knows_exactly_the_fourteen_kinds():
     """스키마의 종류 목록과 규칙 표가 어긋나면, 쌓긴 쌓이는데 화면이 받지 못하는 알림이 생긴다"""
     assert set(NotificationKind.__args__) == set(KINDS)
-    # 아홉 → 열하나(펴내기 둘, D-107) → 열셋(끼워넣기 둘, D-108)
-    assert len(KINDS) == 13
+    # 아홉 → 열하나(펴내기 둘, D-107) → 열셋(끼워넣기 둘, D-108) → 열넷(이용 제한, D-19)
+    assert len(KINDS) == 14
 
 
 def test_the_filter_groups_hold_every_kind():
@@ -154,7 +154,7 @@ def test_the_filter_groups_hold_every_kind():
 
 
 def test_defaults_are_on_except_post_up_and_manager_appointed(client):
-    """기본값은 코드에 있고(저장된 줄 없음), 화면은 열세 줄을 모두 받는다"""
+    """기본값은 코드에 있고(저장된 줄 없음), 화면은 열네 줄을 모두 받는다"""
     items = client.get("/api/me/notification-settings").json()["items"]
 
     assert {item["kind"]: item["enabled"] for item in items} == {
@@ -173,6 +173,8 @@ def test_defaults_are_on_except_post_up_and_manager_appointed(client):
         "comment_reply": True,
         "manager_appointed": False,
         "content_folded": True,
+        # 이용 제한 — 사유를 알려야 하는 알림이라 기본으로 켜짐 (D-19, 약관 제26조 ⑦)
+        "account_suspended": True,
         "level_up": True,
     }
     assert [item["group"] for item in items if item["kind"] == "post_up"] == ["up"]

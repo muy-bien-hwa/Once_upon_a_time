@@ -86,6 +86,9 @@ KINDS: dict[str, Kind] = {
     "comment_reply": Kind("forum", True),
     "manager_appointed": Kind("forum", False),
     "content_folded": Kind("report", True),
+    # 이용이 제한되었다 (D-19, 약관 제26조 ⑦) — 가리키는 곳이 없다(마이페이지에서 사유를 봄).
+    # 끌 수는 있지만 끄더라도 **마이페이지의 띠**는 그대로 뜬다 (사유 통지는 약관이 요구하는 일)
+    "account_suspended": Kind("report", True),
     "level_up": Kind("level", True),
 }
 

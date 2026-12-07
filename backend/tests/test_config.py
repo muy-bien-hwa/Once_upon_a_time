@@ -96,3 +96,28 @@ def test_unreadable_value_says_what_to_fix(clean_env):
         _ = broken.database_url
 
     assert "비밀번호123" not in str(problem.value)
+
+
+# ── 운영자 (D-19) ──
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("", set()),
+        ("5", {5}),
+        ("5,6", {5, 6}),
+        ("5, 6 7", {5, 6, 7}),
+        ("관리자", set()),
+        ("5,관리자", {5}),
+    ],
+    ids=["empty", "one", "comma", "spaces-too", "not-a-number", "typo-is-dropped"],
+)
+def test_operator_ids_come_from_the_setting(clean_env, value, expected):
+    """관리자는 **표가 아니라 설정**으로 정한다 (D-19) — DB에 켜는 칸이 없으면
+    앱의 어떤 버그로도 관리자가 될 수 없다.
+
+    비어 있거나 오타면 **아무도 관리자가 아니다**: 잠기는 방향으로 실패하고,
+    설정 오타 때문에 서비스 전체가 못 뜨지는 않는다
+    """
+    assert settings_with(OPERATOR_USER_IDS=value).operator_ids == expected

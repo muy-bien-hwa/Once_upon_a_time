@@ -96,7 +96,15 @@ class Book(IdMixin, Base):
 
     __tablename__ = "books"
     __table_args__ = (
-        Index("uq_books_sentence_id", "sentence_id", unique=True),
+        Index(
+            # 한 가지가 **살아 있는 책**으로 두 번 올라오지는 않는다.
+            # 거둔 책(removed_at)은 빼고 세는 까닭: 운영자가 거둔 갈래는 다시 펴낼 수 있고(D-19),
+            # 그때 같은 끝 문장으로 새 줄이 생긴다 (부결된 가지를 다시 올리는 것과 같은 결)
+            "uq_books_sentence_id",
+            "sentence_id",
+            unique=True,
+            postgresql_where=text("removed_at IS NULL"),
+        ),
         Index("uq_books_proposal_id", "proposal_id", unique=True),
         Index("ix_books_published_at_id", "published_at", "id"),
     )
@@ -108,3 +116,12 @@ class Book(IdMixin, Base):
     published_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    # ── 운영자 조치 (D-19) ──
+    # 신고를 보고 **가린** 때. 가려진 책은 책꽂이에서 빠지고, 주소로 들어가면 안내만 뜬다.
+    # 가리는 것은 책뿐 — 그 갈래를 이야기 쪽(/s/번호)에서 읽는 것은 그대로다 (문장과 책은 별개)
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # **거둔** 때. 줄은 지우지 않는다 — 왜 사라졌는지 설명할 수 있는 유일한 기록이므로.
+    # 거두면 그 갈래의 잠금(sentences.locked_at)도 함께 풀린다 (잠근 까닭이 "책과 달라지지
+    # 않게"인데 책이 없어졌으므로) → 다시 삭제·끝 거두기·끼워넣기를 할 수 있다
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     # 신고가 몇 건 쌓이면 자동으로 접히는지 (D-49·D-93, .env로 조절)
     reports_to_fold: int = 5
 
+    # 운영자(PM)의 회원 번호. 쉼표나 띄어쓰기로 여럿 (D-19 — PM이 "표가 아니라 설정"을 고름)
+    # **표가 아니라 설정에 두는 까닭**: DB에 "관리자" 칸이 없으면 앱의 어떤 버그로도 관리자가 될 수 없다.
+    # (회원 정보를 고치는 코드가 실수로 그 칸을 켜 주는 사고 자체가 생길 수 없음)
+    # 비어 있으면 **아무도 관리자가 아니다** — "첫 회원이 관리자" 같은 기본값은 두지 않는다
+    # ⚠️ 개발 DB와 운영 DB는 같은 사람이어도 회원 번호가 다르다 → 환경마다 따로 적는다
+    operator_user_ids: str = ""
+
     # 문장 추천 정렬 점수 설정값 (docs 04-ranking-score, D-37)
     sentence_rank_b: float = 1.0
     sentence_rank_h: float = 48.0
@@ -62,6 +69,16 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
+
+    @property
+    def operator_ids(self) -> frozenset[int]:
+        """운영자 회원 번호 (D-19)
+
+        숫자가 아닌 조각은 **조용히 버린다**. 설정에 오타가 나면 관리자 화면만 안 열릴 뿐,
+        서비스 전체가 못 뜨는 쪽이 더 나쁘기 때문이다 (잠기는 방향으로 실패한다)
+        """
+        pieces = self.operator_user_ids.replace(",", " ").split()
+        return frozenset(int(piece) for piece in pieces if piece.isdigit())
 
     @field_validator("db_url", mode="after")
     @classmethod
