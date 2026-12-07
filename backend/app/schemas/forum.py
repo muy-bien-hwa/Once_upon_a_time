@@ -49,6 +49,10 @@ class PostSummary(BaseModel):
     author_level_name: str | None
     # 화면에 그대로 적는 말 ("「가」 단계" 또는 "아직 레벨이 없어요")
     author_level_label: str
+    # 운영 계정(관리자 봇)이 쓴 글인지 (D-108) → 화면은 레벨 딱지 자리에 "운영"을 그린다
+    # 닉네임으로 가를 수 없는 까닭: 닉네임 중복 금지는 글자가 똑같을 때만이라 "관리자봇" 같은
+    # 비슷한 이름은 회원도 만들 수 있다 → 사칭을 이름이 아니라 **계정 종류**로 가른다
+    author_system: bool
     status: Literal["active", "folded"]
     created_at: datetime
     up_count: int

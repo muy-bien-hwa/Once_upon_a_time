@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.deps import CurrentAuthor, CurrentUser, DbSession, OptionalUser
 from app.schemas.book import BallotCreate, BookProposalOut
+from app.schemas.fill import FillCandidateCreate, FillOut, FillVoteCreate
 from app.schemas.report import ReportCreate, ReportOut
 from app.schemas.sentence import (
     PathOut,
@@ -14,6 +15,7 @@ from app.schemas.sentence import (
     VoteCreate,
 )
 from app.services import books as book_service
+from app.services import fills as fill_service
 from app.services import reports as report_service
 from app.services import sentences as sentence_service
 from app.services import votes as vote_service
@@ -95,6 +97,54 @@ def cast_ballot(
 ) -> BookProposalOut:
     """찬성·반대 누르기 (명단에 있는 사람만, 창이 닫히기 전에는 바꿀 수 있음, D-107)"""
     return book_service.cast_ballot(db, user, sentence_id, data.approve)
+
+
+@router.get("/{sentence_id}/fill")
+def get_fill(sentence_id: int, db: DbSession, user: OptionalUser) -> FillOut:
+    """이 빈자리의 끼워넣기 상태 (#57, D-108) — 로그인 없이도 볼 수 있음
+
+    빈자리가 아니면 404. 모집이 없으면 `round`가 null → 화면은 "첫 후보를 내 보세요"를 그린다.
+    기간이 지난 모집은 **이 요청 안에서** 결정된다 (시계로 도는 일꾼이 없으므로) →
+    그때 자리가 채워지면 옛 줄이 사라져 이 주소가 404가 된다 (화면은 가지를 다시 받으면 됨)
+    """
+    return fill_service.read(db, sentence_id, user_id=user.id if user else None)
+
+
+@router.post("/{sentence_id}/fill/candidates", status_code=201)
+def add_fill_candidate(
+    sentence_id: int, data: FillCandidateCreate, db: DbSession, user: CurrentAuthor
+) -> FillOut:
+    """이 빈자리에 후보 내기 (#58, D-108) — 첫 후보면 7일 모집이 열린다
+
+    닉네임이 있어야 하는 까닭: 뽑히면 그대로 **내 문장**이 된다 (문장 쓰기와 같은 조건, D-48).
+    하루 문장 제한에는 세지 않고, 한 자리에 한 사람 하나로만 막는다 (D-108 8-나)
+    """
+    return fill_service.add_candidate(db, user, sentence_id, data.content)
+
+
+@router.delete("/{sentence_id}/fill/candidates/{candidate_id}")
+def withdraw_fill_candidate(
+    sentence_id: int, candidate_id: int, db: DbSession, user: CurrentUser
+) -> FillOut:
+    """내 후보 거두기 (#59, D-108) — 모집 중에만. 마지막 후보면 모집도 함께 닫힌다"""
+    return fill_service.withdraw_candidate(db, user, sentence_id, candidate_id)
+
+
+@router.put("/{sentence_id}/fill/vote")
+def set_fill_vote(
+    sentence_id: int, data: FillVoteCreate, db: DbSession, user: CurrentUser
+) -> FillOut:
+    """후보에 표 주기·옮기기 (#60, D-108) — 로그인한 누구나, 한 사람 한 표
+
+    자기 후보에는 줄 수 없다 (D-52와 같은 결) → 403 `SELF_FILL_VOTE`
+    """
+    return fill_service.set_vote(db, user, sentence_id, data.candidate_id)
+
+
+@router.delete("/{sentence_id}/fill/vote")
+def clear_fill_vote(sentence_id: int, db: DbSession, user: CurrentUser) -> FillOut:
+    """내 표 거두기 (#61, D-108) — 안 눌렀어도 그냥 성공"""
+    return fill_service.clear_vote(db, user, sentence_id)
 
 
 @router.put("/{sentence_id}/vote")

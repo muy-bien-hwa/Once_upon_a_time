@@ -65,11 +65,32 @@ class StoryRef(BaseModel):
     title: str
 
 
+class FillSummary(BaseModel):
+    """읽기 화면(#6)의 빈자리 줄 하나 (끼워넣기, D-108)
+
+    가지에 빈자리가 있을 때만 딸려 온다 → 보통 이야기는 빈 목록이고 질의도 안 나간다.
+    자세한 것(후보 내용·내 표)은 겹침창을 열 때 #57로 따로 받는다
+
+    끼워넣기 모양인데 이 파일에 둔 까닭: 아래 PathOut이 쓴다. schemas/fill.py는 문장 규칙
+    (SentenceText)을 여기서 가져다 쓰므로, 반대 방향으로 가져오면 두 파일이 서로를 부른다
+    """
+
+    sentence_id: int
+    # 채울 수 있는 자리인지 (펴낸 책에 담긴 빈자리는 false → 영영 빈자리다, D-107)
+    fillable: bool
+    # 열린 모집의 후보 수 (모집이 없으면 0)
+    candidate_count: int
+    # 열린 모집이 닫히는 때 (모집이 없으면 null)
+    closes_at: datetime | None
+
+
 class PathOut(BaseModel):
     """첫 문장부터 현재 문장까지 (공유 주소 /s/{id}가 쓰는 데이터)"""
 
     story: StoryRef
     items: list[SentenceOut]
+    # 이 가지에 있는 "삭제된 문장" 자리들 (끼워넣기, D-108) — 빈자리가 없으면 빈 목록
+    fills: list[FillSummary] = []
 
 
 class StoryMapNode(BaseModel):

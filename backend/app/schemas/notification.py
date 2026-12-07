@@ -9,12 +9,14 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-# 알림 열한 가지 (D-104, D-105, D-107)
+# 알림 열세 가지 (D-104, D-105, D-107, D-108)
 NotificationKind = Literal[
     "sentence_continued",
     "branch_ended",
     "book_vote_opened",
     "book_published",
+    "fill_opened",
+    "fill_decided",
     "sentence_up",
     "post_up",
     "post_comment",

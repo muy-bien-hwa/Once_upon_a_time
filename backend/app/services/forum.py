@@ -144,6 +144,8 @@ def _select_posts(user_id: int | None, story_id: int | None = None):
         select(
             ForumPost,
             User.nickname,
+            # 운영 계정(관리자 봇)인지 — 이미 걸어 둔 조인이라 질의가 늘지 않는다 (D-108)
+            User.provider,
             _up_count,
             _down_count,
             _my_vote(user_id),
@@ -215,7 +217,7 @@ def _to_summaries(db: Session, rows: list[Row]) -> list[PostSummary]:
 
 
 def _to_summary(row: Row, found: dict[int, dict]) -> PostSummary:
-    post, nickname, up, down, mine, reported, comments, quote_id, quote_content = row
+    post, nickname, provider, up, down, mine, reported, comments, quote_id, quote_content = row
     # 신고로 접힌 글은 제목·본문·작성자·인용을 보내지 않음 → 화면엔 문구만 (D-69와 같은 방식)
     hidden = post.status == "folded"
     gone = nickname is None
@@ -230,6 +232,8 @@ def _to_summary(row: Row, found: dict[int, dict]) -> PostSummary:
         author_withdrawn=gone,
         author_level_name=levels.name_of(level),
         author_level_label=levels.label_of(level),
+        # 봇은 점수가 0이라 레벨 딱지가 「가」로 떠서 이상하다 → 그 자리에 "운영"을 그린다 (D-108)
+        author_system=provider == "system",
         status=post.status,
         created_at=post.created_at,
         up_count=up,

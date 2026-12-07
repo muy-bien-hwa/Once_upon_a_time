@@ -48,7 +48,7 @@ class Kind:
     default: bool
 
 
-# 열한 종류와 기본값 (D-104, D-105, D-107)
+# 열세 종류와 기본값 (D-104, D-105, D-107, D-108)
 # 기본값이 **코드에** 있으므로, 나중에 기본을 바꿀 때 저장된 설정 줄을 건드리지 않아도 된다
 # (직접 고른 사람은 고른 대로, 안 고른 사람은 새 기본값으로 — notification_settings 설명 참고)
 KINDS: dict[str, Kind] = {
@@ -68,6 +68,17 @@ KINDS: dict[str, Kind] = {
     "book_vote_opened": Kind("sentence", True),
     # 그 가지가 책이 되어 도서관에 들어갔다
     "book_published": Kind("sentence", True),
+    # ── 끼워넣기 (D-108) ──
+    # 묶음을 "문장"으로 둔 까닭은 펴내기와 같다 — 내 문장에 맞닿은 일이고, 묶음을 새로 만들면
+    # 알림함 거르개에 버튼이 하나 더 생겨 화면까지 바뀐다.
+    # 둘 다 기본으로 켬: 받는 사람이 **그 자리를 지운 작가**와 **바로 아래 문장을 쓴 작가**라,
+    # 못 보고 지나가면 내가 지운 자리가 남의 글로 채워지고 내 점수가 내려간 것을 모르게 된다
+    # (D-108 6-다 — 끼워넣기가 성립하면 옛 줄이 removed가 되어 점수·작가 수에서 빠진다)
+    #
+    # 그 빈자리에 후보가 들어와 모집이 열렸다 → 가리키는 것은 **빈자리 그 줄**
+    "fill_opened": Kind("sentence", True),
+    # 모집이 끝났다 (채워졌거나 빈자리로 남았다) → 가리키는 것은 **관리자 봇의 결과 글**
+    "fill_decided": Kind("sentence", True),
     "sentence_up": Kind("up", True),
     # 커뮤니티 글 추천은 조용히 — 원하는 사람만 켠다 (D-104)
     "post_up": Kind("up", False),
@@ -276,7 +287,7 @@ def purge(db: Session, user_id: int) -> int:
 
 
 def settings_of(db: Session, user: User) -> NotificationSettingsOut:
-    """알림 설정 화면 — 아홉 종류 전부, 고른 적 없는 것은 기본값으로"""
+    """알림 설정 화면 — 종류 전부, 고른 적 없는 것은 기본값으로"""
     chosen = dict(
         db.execute(
             select(NotificationSetting.kind, NotificationSetting.enabled).where(

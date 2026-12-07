@@ -19,7 +19,7 @@ from app.schemas.sentence import (
     StoryMapOut,
     StoryRef,
 )
-from app.services import branches, levels, limits, notifications, users
+from app.services import branches, fills, levels, limits, notifications, users
 from app.services.profiles import like_pattern
 from app.services.ranking import rank_score
 from app.timeutil import kst_now
@@ -157,7 +157,27 @@ def get_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathO
 
     보는 사람을 함께 받는 까닭: 끝맺기 버튼이 이 응답의 마지막 문장을 보고 그려지는데,
     **내가 끝맺었는지**(ended_by_me)를 알아야 [되돌리기]를 누구에게 보일지 가를 수 있다 (D-105)
+
+    **끼워넣기가 여기에 얹혀 있다** (D-108): 이 앱에는 시계로 도는 일꾼이 없으므로, 기간이 지난
+    모집은 누군가 그 가지를 읽을 때 결정되어야 한다. 빈자리를 보러 오는 자리가 바로 여기다.
+    빈자리가 없는 가지에서는 질의가 하나도 늘지 않는다 (빈 목록이면 묻지 않으므로)
     """
+    path = _read_path(db, sentence_id, user_id)
+    holes = _holes(path)
+    # 자리가 채워졌으면 옛 줄이 사라지고 새 문장이 그 자리에 들어간다 → 가지를 다시 읽는다
+    if fills.settle_due(db, holes):
+        path = _read_path(db, sentence_id, user_id)
+        holes = _holes(path)
+    path.fills = fills.summaries(db, holes)
+    return path
+
+
+def _holes(path: PathOut) -> list[int]:
+    """가지 안의 "삭제된 문장" 자리들 (끼워넣을 수 있는 자리의 후보, D-108)"""
+    return [item.id for item in path.items if item.status == "deleted"]
+
+
+def _read_path(db: Session, sentence_id: int, user_id: int | None = None) -> PathOut:
     ids = db.scalars(branches.path_ids(sentence_id)).all()
     items = sorted(
         fetch_sentences(db, Sentence.id.in_(ids), user_id=user_id), key=lambda s: s.depth
