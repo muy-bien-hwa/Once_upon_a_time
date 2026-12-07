@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.deps import CurrentUser, DbSession
 from app.errors import api_error
 from app.models import User
@@ -82,7 +83,12 @@ def _editable_at(user: User) -> datetime | None:
 
 
 def _to_out(user: User) -> MeOut:
-    return MeOut(id=user.id, nickname=user.nickname, nickname_editable_at=_editable_at(user))
+    return MeOut(
+        id=user.id,
+        nickname=user.nickname,
+        nickname_editable_at=_editable_at(user),
+        is_operator=user.id in settings.operator_ids,
+    )
 
 
 @router.delete("")

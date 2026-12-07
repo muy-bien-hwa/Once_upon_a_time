@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import SessionLocal
 from app.errors import api_error
 from app.models import User
@@ -57,3 +58,22 @@ def get_current_author(user: CurrentUser) -> User:
 
 
 CurrentAuthor = Annotated[User, Depends(get_current_author)]
+
+
+def get_operator(user: OptionalUser) -> User:
+    """운영자(PM)만 들어오는 문 (D-19)
+
+    **운영자가 아니면 로그인 여부와 상관없이 404**다. 401·403으로 답하면 주소를 찍어 본 사람에게
+    "여기에 관리자 화면이 있다"를 알려 주는 셈이기 때문 (D-19 결정 2).
+    화면에서 메뉴를 숨기는 것은 가림막일 뿐이고, 자물쇠는 **이 검사**다 — 요청마다 다시 본다.
+
+    누가 운영자인지는 **표가 아니라 설정**(`.env`의 `OPERATOR_USER_IDS`)에 있다 →
+    DB에 켜는 칸이 없으면 앱의 어떤 버그로도 관리자가 될 수 없다.
+    설정이 비어 있으면 **아무도 운영자가 아니다** (config.py의 `operator_ids`)
+    """
+    if user is None or user.id not in settings.operator_ids:
+        raise api_error(404, "NOT_FOUND", "없는 쪽이에요")
+    return user
+
+
+OperatorUser = Annotated[User, Depends(get_operator)]

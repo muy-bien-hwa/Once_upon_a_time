@@ -1,59 +1,33 @@
-"""신고 처리 도구 (F-10, D-19·D-93)"""
+"""신고 처리 도구 (F-10, D-19·D-93)
+
+**앱의 관리자 화면과 같은 일을 한다.** 규칙은 한곳(`app/services/moderation.py`)에만 두고
+이 파일은 터미널에 보여 주고 물어보는 일만 한다 → 두 길의 동작이 갈라지지 않는다 (D-19 결정 4).
+
+이 도구를 남겨 둔 까닭: 화면이 깨지거나 로그인이 막혔을 때도 조치할 수 있는 뒷문이 필요해서다.
+가장 급한 조치를 해야 하는 순간이 하필 앱이 고장 난 때일 수 있다.
+"""
 
 import argparse
 import unicodedata
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from fastapi import HTTPException
 
 from app.db import SessionLocal
-from app.models import ForumComment, ForumPost, Report, Sentence, Story, User
-from app.services import reports as report_service
+from app.services import moderation
+from app.services.moderation import TARGETS
 from app.timeutil import KST
 
-# 종류마다 (표, 신고 칸) — 문장·글·댓글을 같은 방식으로 다루기 위한 짝
-TARGETS = {
-    "문장": (Sentence, Report.sentence_id),
-    "글": (ForumPost, Report.post_id),
-    "댓글": (ForumComment, Report.comment_id),
-}
-# 영어로 쳐도 되게 (sentence·post·comment)
-ALIASES = {"sentence": "문장", "post": "글", "comment": "댓글"}
-
-REASON_LABELS = {
-    "abuse": "욕설·비방",
-    "sexual": "음란·선정성",
-    "violence": "폭력·잔혹",
-    "spam": "광고·도배",
-    "privacy": "개인정보 노출",
-    "plagiarism": "표절",
-    "other": "기타",
-}
-
-STATUS_LABELS = {
-    "active": "보임",
-    "folded": "접힘",
-    "deleted": "삭제",
-    "removed": "숨김",
-}
+# 터미널에서는 우리말로 치는 쪽이 편하다 (영어 이름도 받음)
+NAMES = {"문장": "sentence", "글": "post", "댓글": "comment"}
 
 
 def kind_of(name: str) -> str:
-    """'sentence'처럼 영어로 적어도 '문장'으로 바꿔 줌"""
-    kind = ALIASES.get(name.lower(), name)
+    """'문장'도 'sentence'도 받아서 서비스가 쓰는 이름으로"""
+    kind = NAMES.get(name, name.lower())
     if kind not in TARGETS:
         raise SystemExit(f"종류는 문장·글·댓글 중 하나여야 해요 (받은 값: {name})")
     return kind
-
-
-def body_of(kind: str, row) -> str:
-    """화면에 보여줄 내용 (글은 제목 + 본문)"""
-    if kind == "문장":
-        return row.content
-    if kind == "글":
-        return f"{row.title}\n{row.body}"
-    return row.body
 
 
 def pad(text: str, width: int) -> str:
@@ -72,161 +46,108 @@ def when(moment: datetime) -> str:
     return moment.astimezone(KST).strftime("%Y-%m-%d %H:%M")
 
 
-def report_counts(db: Session, kind: str):
-    """그 종류에서 아직 처리하지 않은 신고가 있는 대상 (신고 많은 순 → 최근 순)"""
-    model, column = TARGETS[kind]
-    count = func.count(Report.id)
-    latest = func.max(Report.created_at)
-    rows = db.execute(
-        select(model, User.nickname, count, latest)
-        .join(User, User.id == model.author_id)
-        .join(Report, column == model.id)
-        .where(Report.resolved_at.is_(None))
-        .group_by(model.id, User.nickname)
-        .order_by(count.desc(), latest.desc())
-    ).all()
-    return [(kind, row, nickname, number, last) for row, nickname, number, last in rows]
-
-
-def show_list(db: Session, kinds: list[str], limit: int) -> None:
-    piled = [item for kind in kinds for item in report_counts(db, kind)]
-    # 종류가 섞여 있어도 신고가 많은 것부터
-    piled.sort(key=lambda item: (item[3], item[4]), reverse=True)
-
-    if not piled:
-        print("처리할 신고가 없어요.")
-        return
-
-    print(
-        f"{pad('종류', 6)}{'번호':>6}{'신고':>6}  {pad('상태', 6)}{pad('쓴 사람', 14)}"
-        f"{pad('마지막 신고', 18)}내용"
-    )
-    for kind, row, nickname, number, last in piled[:limit]:
-        status = STATUS_LABELS.get(row.status, row.status)
-        print(
-            f"{pad(kind, 6)}{row.id:>6}{number:>6}  {pad(status, 6)}{pad(nickname, 14)}"
-            f"{pad(when(last), 18)}{shorten(body_of(kind, row))}"
-        )
-    if len(piled) > limit:
-        print(f"... 그 밖에 {len(piled) - limit}개 더 (--limit 으로 늘릴 수 있어요)")
-
-
-def find(db: Session, kind: str, target_id: int):
-    model, _ = TARGETS[kind]
-    row = db.get(model, target_id)
-    if row is None:
-        raise SystemExit(f"{kind} {target_id}번을 찾을 수 없어요.")
-    return row
-
-
-def describe(db: Session, kind: str, row) -> None:
-    """대상 한 건의 정보 (바꾸기 전에도 이걸 먼저 보여줌)"""
-    author = db.get(User, row.author_id)
-    _, column = TARGETS[kind]
-    number = db.scalar(select(func.count()).select_from(Report).where(column == row.id))
-    waiting = db.scalar(
-        select(func.count())
-        .select_from(Report)
-        .where(column == row.id, Report.resolved_at.is_(None))
-    )
-
-    print(
-        f"[{kind} {row.id}번] 상태: {STATUS_LABELS.get(row.status, row.status)} · "
-        f"신고 {number}건 (처리 안 한 것 {waiting}건)"
-    )
-    print(f"쓴 사람: {author.nickname} (유저 {author.id}번) · 쓴 때: {when(row.created_at)}")
-    print(f"어디: {where_of(db, kind, row)}")
-    print("-" * 60)
-    print(body_of(kind, row))
-    print("-" * 60)
-
-
-def where_of(db: Session, kind: str, row) -> str:
-    """이 글이 어디에 있는지 (이야기(스토리)·글 번호) → 앱에서 찾아보기 좋게"""
-    if kind == "문장":
-        story = db.get(Story, row.story_id)
-        return f"이야기 {story.id}번 '{story.title}' · 주소 /s/{row.id}"
-    if kind == "글":
-        return f"이야기 {row.story_id}번 커뮤니티 · 주소 /forum/posts/{row.id}"
-    post = db.get(ForumPost, row.post_id)
-    return f"커뮤니티 글 {post.id}번 '{post.title}' · 주소 /forum/posts/{post.id}"
-
-
-def show_one(db: Session, kind: str, target_id: int) -> None:
-    row = find(db, kind, target_id)
-    describe(db, kind, row)
-
-    _, column = TARGETS[kind]
-    reports = db.execute(
-        select(Report, User.nickname)
-        .join(User, User.id == Report.reporter_id)
-        .where(column == row.id)
-        .order_by(Report.created_at)
-    ).all()
-    if not reports:
-        print("신고 내역이 없어요.")
-        return
-
-    print(f"신고 {len(reports)}건:")
-    for report, nickname in reports:
-        reason = REASON_LABELS.get(report.reason, report.reason)
-        mark = f" [처리됨 {when(report.resolved_at)}]" if report.resolved_at else ""
-        print(f"  · {when(report.created_at)} {nickname} — {reason}{mark}")
-        if report.detail:
-            print(f"    “{report.detail}”")
-
-
 def confirm(question: str) -> bool:
     answer = input(f"{question} (y/N) ").strip().lower()
     return answer in ("y", "yes")
 
 
-def change(db: Session, kind: str, target_id: int, action: str) -> None:
-    """fold·unfold·hide·done 공통: 보여주고 → 묻고 → 바꿈"""
-    row = find(db, kind, target_id)
-    describe(db, kind, row)
+def show_list(db, kinds: list[str], limit: int) -> None:
+    piled = moderation.pile(db, kinds, limit)
+    if not piled.items:
+        print("처리할 신고가 없어요.")
+    else:
+        print(
+            f"{pad('종류', 6)}{'번호':>6}{'신고':>6}  {pad('상태', 6)}{pad('쓴 사람', 14)}"
+            f"{pad('마지막 신고', 18)}내용"
+        )
+        for item in piled.items:
+            print(
+                f"{pad(item.kind_label, 6)}{item.id:>6}{item.report_count:>6}  "
+                f"{pad(item.status_label, 6)}{pad(item.author_nickname, 14)}"
+                f"{pad(when(item.last_reported_at), 18)}{shorten(item.title or item.body)}"
+            )
+        if piled.total > len(piled.items):
+            print(
+                f"... 그 밖에 {piled.total - len(piled.items)}개 더 (--limit 으로 늘릴 수 있어요)"
+            )
+    if piled.purgeable:
+        print(f"\n※ 처리한 지 오래된 신고 {piled.purgeable}건 — `purge`로 지울 때가 됐어요.")
 
-    status, question, done = PLANS[action]
-    if kind == "문장" and action == "hide" and row.parent_id is None:
-        print("※ 이 문장은 이야기의 첫 문장이라, 숨기면 이야기가 목록에서 통째로 사라져요.")
-    if status is not None and row.status == status and action != "unfold":
-        print(f"이미 {STATUS_LABELS[status]} 상태예요.")
+
+def describe(found) -> None:
+    """대상 한 건의 정보 (바꾸기 전에도 이걸 먼저 보여줌)"""
+    print(
+        f"[{found.kind_label} {found.id}번] 상태: {found.status_label} · "
+        f"신고 {found.total_count}건 (처리 안 한 것 {found.report_count}건)"
+    )
+    print(
+        f"쓴 사람: {found.author_nickname} (유저 {found.author_id}번) · 쓴 때: {when(found.created_at)}"
+    )
+    print(f"어디: {found.where} · 주소 {found.url}")
+    print("-" * 60)
+    if found.title:
+        print(found.title)
+    print(found.body)
+    print("-" * 60)
+
+
+def show_one(db, kind: str, target_id: int) -> None:
+    found = moderation.detail(db, kind, target_id)
+    describe(found)
+    if not found.reports:
+        print("신고 내역이 없어요.")
         return
+
+    print(f"신고 {len(found.reports)}건:")
+    for report in found.reports:
+        mark = f" [처리됨 {when(report.resolved_at)}]" if report.resolved_at else ""
+        print(
+            f"  · {when(report.created_at)} {report.reporter_nickname} — {report.reason_label}{mark}"
+        )
+        if report.detail:
+            print(f"    “{report.detail}”")
+
+
+QUESTIONS = {
+    "unfold": ("되돌릴까요? (다시 보이게 됩니다)", "다시 보이게 했어요."),
+    "fold": ("가릴까요? (내용이 '신고 처리된 …'으로 바뀝니다)", "가렸어요."),
+    "hide": ("완전히 숨길까요? (목록에서 사라집니다)", "숨겼어요."),
+    "done": ("신고만 처리됨으로 둘까요? (상태는 그대로)", "그대로 두었어요."),
+}
+
+
+def change(db, kind: str, target_id: int, action: str) -> None:
+    """보여주고 → 묻고 → 바꿈. 판단은 신고 내용이 아니라 **글 자체를 보고** 한다"""
+    found = moderation.detail(db, kind, target_id)
+    describe(found)
+    if found.warning:
+        print(f"※ {found.warning}")
+
+    question, done = QUESTIONS[action]
     if not confirm(question):
         print("그만뒀어요.")
         return
 
-    if status is not None:
-        row.status = status
-    # 신고를 "처리됨"으로 표시 → 옛 신고 때문에 다시 접히지 않고, 기록은 3개월 남음
-    _, column = TARGETS[kind]
-    handled = report_service.mark_handled(db, column, row.id)
-    print(f"{done} (신고 {handled}건을 처리됨으로 표시)")
+    try:
+        after = moderation.act(db, kind, target_id, action)
+    except HTTPException as refused:
+        print(refused.detail["message"])
+        return
+    closed = found.report_count - after.report_count
+    print(f"{done} (신고 {closed}건을 처리됨으로 표시)")
 
 
-PLANS = {
-    "unfold": ("active", "되돌릴까요? (다시 보이게 됩니다)", "다시 보이게 했어요."),
-    "fold": ("folded", "가릴까요? (내용이 '신고 처리된 …'으로 바뀝니다)", "가렸어요."),
-    "hide": ("removed", "완전히 숨길까요? (목록에서 사라집니다)", "숨겼어요."),
-    "done": (None, "신고만 처리됨으로 둘까요? (상태는 그대로)", "그대로 두었어요."),
-}
-
-
-def purge(db: Session, days: int) -> None:
+def purge(db, days: int) -> None:
     """처리한 지 오래된 신고 지우기 (운영정책 7조 — 사본은 남기지 않음)"""
     keep = timedelta(days=days)
-    old = db.scalar(
-        select(func.count())
-        .select_from(Report)
-        .where(Report.resolved_at < datetime.now(UTC) - keep)
-    )
+    old = moderation.purgeable(db, keep)
     if not old:
         print(f"{days}일이 지난 신고 기록이 없어요.")
         return
     if not confirm(f"처리한 지 {days}일이 지난 신고 {old}건을 지울까요? (되돌릴 수 없음)"):
         print("그만뒀어요.")
         return
-    print(f"신고 {report_service.purge_handled(db, keep)}건을 지웠어요.")
+    print(f"신고 {moderation.purge(db, keep)}건을 지웠어요.")
 
 
 def main() -> None:
