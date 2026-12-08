@@ -6,6 +6,7 @@ import { TERMS } from './content/terms.ts'
 import AdminPage from './pages/AdminPage.tsx'
 import AuthorPage from './pages/AuthorPage.tsx'
 import BookPage from './pages/BookPage.tsx'
+import DesignSheetPage from './pages/DesignSheetPage.tsx'
 import ForumRedirectPage from './pages/ForumRedirectPage.tsx'
 import LegalPage from './pages/LegalPage.tsx'
 import LibraryPage from './pages/LibraryPage.tsx'
@@ -48,6 +49,8 @@ export default function App() {
         <Route path="/u/:nickname" element={<AuthorPage />} />
         {/* 단계 사다리 — 로그인하지 않아도 볼 수 있음 */}
         <Route path="/levels" element={<LevelsPage />} />
+        {/* 디자인 체계 한 장 보기 — 만드는 사람용. 어디에서도 링크하지 않음 (design 가지) */}
+        <Route path="/design" element={<DesignSheetPage />} />
         <Route path="/terms" element={<LegalPage doc={TERMS} />} />
         <Route path="/policy" element={<LegalPage doc={OPERATION} />} />
         <Route path="/privacy" element={<LegalPage doc={PRIVACY} />} />
