@@ -29,6 +29,7 @@ const WHAT: Record<ReportKind, string> = {
   sentence: '문장',
   post: '글',
   comment: '댓글',
+  book: '책',
 }
 
 // 신고 버튼 + 신고 창 (F-10·D-93)
@@ -62,9 +63,10 @@ export default function ReportButton({
       } else if (kind === 'post') {
         queryClient.invalidateQueries({ queryKey: ['post', id] })
         queryClient.invalidateQueries({ queryKey: ['posts'] })
-      } else {
+      } else if (kind === 'comment') {
         queryClient.invalidateQueries({ queryKey: ['comments', postId] })
       }
+      // 책은 신고해도 화면이 달라지지 않음 — 자동으로 가려지지 않기 때문 (D-19)
     },
   })
 

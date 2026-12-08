@@ -6,6 +6,11 @@ export type Me = {
   nickname: string | null
   // 다음에 닉네임을 바꿀 수 있는 시각 / null이면 지금 바꿀 수 있음 (D-85)
   nickname_editable_at: string | null
+  // 운영자(PM)인지 (D-19) — 마이페이지에 관리자 링크를 보일지 정하는 데만 씀.
+  // 참이어도 서버는 요청마다 다시 확인한다 (이건 가림막, 자물쇠는 서버에)
+  is_operator: boolean
+  // 이용이 제한되어 있으면 기한·사유가 담긴 한 줄 / 아니면 null (D-19)
+  suspension_notice: string | null
 }
 
 // 이 주소로 가면 서버가 구글 로그인 화면으로 보내 줌

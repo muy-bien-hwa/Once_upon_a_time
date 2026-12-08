@@ -8,6 +8,7 @@ import LogoutButton from '../components/LogoutButton.tsx'
 import Notice from '../components/Notice.tsx'
 import ProfileFrame, { Panel } from '../components/ProfileLayout.tsx'
 import SentenceRow from '../components/SentenceRow.tsx'
+import { CONTACT } from '../content/legal.ts'
 import { daysSince, formatDate } from '../lib/time.ts'
 import { useMe } from '../lib/useMe.ts'
 
@@ -77,7 +78,26 @@ export default function MyPage() {
             ? `${formatDate(summary.data.joined_at)}부터 · ${daysSince(summary.data.joined_at)}일째`
             : ' '}
         </p>
+        {/* 운영 화면으로 가는 길은 여기 하나뿐 (D-19) — 어느 화면에서나 보이는 메뉴는 두지 않음.
+            숨기는 것은 가림막이고, 자물쇠는 서버가 요청마다 하는 검사다 */}
+        {me.is_operator && (
+          <Link to="/admin" className="btn btn-tag btn-sm mt-3">
+            운영
+          </Link>
+        )}
       </header>
+
+      {/* 이용 제한 안내 (D-19, 약관 제26조 ⑦) — 알림을 꺼 두었어도 이 띠는 뜬다.
+          사유 통지는 약관이 요구하는 일이라 끌 수 있는 것이 아니다 */}
+      {me.suspension_notice && (
+        <section className="mt-4 rounded-lg bg-down-600/10 p-4 ring-1 ring-down-600/25">
+          <p className="text-sm font-medium text-down-600">{me.suspension_notice}</p>
+          <p className="mt-1 text-[13px] text-stone-600">
+            읽기는 그대로 하실 수 있고, 이미 쓴 글을 지우는 것도 됩니다. 새로 쓰거나 표를 누르는
+            일만 막혀 있어요. 이의가 있으면 {CONTACT}로 알려 주세요.
+          </p>
+        </section>
+      )}
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
         <Panel className="lg:col-start-1 lg:row-start-1">

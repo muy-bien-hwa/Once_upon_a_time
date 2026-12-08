@@ -35,6 +35,8 @@ export const LINES: Record<NotificationKind, { actor: boolean; text: string }> =
   comment_reply: { actor: true, text: '님이 내 댓글에 답글을 달았어요' },
   manager_appointed: { actor: true, text: '님이 나를 이야기 관리자로 지정했어요' },
   content_folded: { actor: false, text: '신고 처리로 내 글이 가려졌어요' },
+  // 누가 걸었는지는 담지 않음 (신고 처리와 같음) / 까닭은 마이페이지 띠에 있음
+  account_suspended: { actor: false, text: '이용이 제한되었어요 — 까닭을 확인해 주세요' },
   level_up: { actor: false, text: '단계가 올랐어요' },
 }
 
@@ -52,5 +54,6 @@ export const SETTING_LABELS: Record<NotificationKind, string> = {
   comment_reply: '내 댓글에 답글이 달렸을 때',
   manager_appointed: '이야기 관리자로 지정됐을 때',
   content_folded: '신고 처리로 내 글이 가려졌을 때',
+  account_suspended: '이용이 제한되었을 때',
   level_up: '단계가 올랐을 때',
 }

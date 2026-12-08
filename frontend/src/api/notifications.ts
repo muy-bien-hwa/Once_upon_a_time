@@ -1,7 +1,7 @@
 // 알림 (6-10) — 모두 로그인한 사람의 것만 (/api/me)
 import { apiGet, apiPost, apiPut } from './client.ts'
 
-// 알림 종류 열세 가지 (백엔드와 같은 이름)
+// 알림 종류 열네 가지 (백엔드와 같은 이름)
 export type NotificationKind =
   | 'sentence_continued'
   // 내 문장이 담긴 갈래를 누가 끝맺음 (D-105)
@@ -21,6 +21,8 @@ export type NotificationKind =
   | 'comment_reply'
   | 'manager_appointed'
   | 'content_folded'
+  // 이용이 제한됨 (D-19, 약관 제26조 ⑦) — 사유는 마이페이지에서 봄
+  | 'account_suspended'
   | 'level_up'
 
 // 종류를 묶은 갈래 — 거르개 버튼과 설정 창의 작은 제목이 이 갈래임

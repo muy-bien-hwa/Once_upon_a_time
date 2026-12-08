@@ -3,6 +3,7 @@ import Footer from './components/Footer.tsx'
 import { OPERATION } from './content/operation.ts'
 import { PRIVACY } from './content/privacy.ts'
 import { TERMS } from './content/terms.ts'
+import AdminPage from './pages/AdminPage.tsx'
 import AuthorPage from './pages/AuthorPage.tsx'
 import BookPage from './pages/BookPage.tsx'
 import ForumRedirectPage from './pages/ForumRedirectPage.tsx'
@@ -42,6 +43,8 @@ export default function App() {
         <Route path="/me/score" element={<ScoreHistoryPage />} />
         {/* 알림 목록 — 오른쪽 위 종에서 들어옴 (6-10) */}
         <Route path="/notifications" element={<NotificationsPage />} />
+        {/* 운영자 화면 (D-19). 운영자가 아니면 서버가 404로 답하므로 여기서는 길만 열어 둠 */}
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="/u/:nickname" element={<AuthorPage />} />
         {/* 단계 사다리 — 로그인하지 않아도 볼 수 있음 */}
         <Route path="/levels" element={<LevelsPage />} />

@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router'
 import { fetchBook, type BookDetail } from '../api/books.ts'
 import type { Sentence } from '../api/sentences.ts'
 import AccountBar from '../components/AccountBar.tsx'
+import BookOperatorPanel from '../components/BookOperatorPanel.tsx'
 import Notice from '../components/Notice.tsx'
+import ReportButton from '../components/ReportButton.tsx'
 import { formatDate } from '../lib/time.ts'
 
 // 책 한 권 읽기 (D-107) — /library/books/{id}
@@ -95,9 +97,10 @@ function Opened({ book }: { book: BookDetail }) {
               <span className="sm:min-w-0 sm:flex-1">
                 <Line sentence={sentence} />
               </span>
-              {sentence.status === 'active' && (
+              {/* 이름은 서버가 보낼 때만 — 가려진 문장은 작가도 보내지 않는다 (D-69) */}
+              {sentence.author_nickname !== null && (
                 <span className="ml-2 font-sans text-xs text-stone-400 sm:ml-0 sm:shrink-0">
-                  {sentence.author_nickname ?? '탈퇴한 작가'}
+                  {sentence.author_nickname}
                 </span>
               )}
             </li>
@@ -106,7 +109,7 @@ function Opened({ book }: { book: BookDetail }) {
         <p className="mt-10 text-center font-serif text-sm text-stone-400">끝</p>
       </article>
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {/* 책은 잠겼지만 이야기는 계속 자람 → 같은 갈래를 이야기 안에서도 볼 수 있게 */}
         <Link to={`/s/${book.ending_sentence_id}`} className="btn btn-tag">
           이야기에서 보기
@@ -114,19 +117,26 @@ function Opened({ book }: { book: BookDetail }) {
         <Link to="/library" className="btn btn-tag">
           다른 책 보기
         </Link>
+        {/* 책 신고 (D-19) — 쌓이기만 하고 **저절로 가려지지는 않는다** */}
+        <ReportButton kind="book" id={book.id} reported={false} />
       </div>
+
+      <BookOperatorPanel book={book} />
     </>
   )
 }
 
 // 문장 한 줄. 펴내기 전에 지워진 자리는 PM이 정한 문구 그대로 적음 (D-107)
+//
+// 책에서는 **내용이 왔는지**로 가른다 (D-19): 신고로 접힌 문장도 책에서는 그대로 보이고
+// (문장과 책은 별개), 운영자가 직접 가린 문장만 내용 없이 온다 → 서버가 이미 가린 것만 가림
 function Line({ sentence }: { sentence: Sentence }) {
-  if (sentence.status === 'deleted') {
-    return <span className="font-serif text-sentence text-stone-400">(삭제된 문장입니다)</span>
-  }
-  if (sentence.status !== 'active') {
-    // 신고 처리된 문장은 앱의 다른 화면과 같은 말로 (D-69)
-    return <span className="font-serif text-sentence text-stone-400">(신고 처리된 문장)</span>
+  if (sentence.content === null) {
+    return (
+      <span className="font-serif text-sentence text-stone-400">
+        {sentence.status === 'deleted' ? '(삭제된 문장입니다)' : '(신고 처리된 문장)'}
+      </span>
+    )
   }
 
   return <span className="font-serif text-sentence text-stone-800">{sentence.content}</span>
