@@ -6,7 +6,9 @@ import {
   fetchReports,
   hideBook,
   moderate,
+  NOTIFIED,
   purgeReports,
+  REASON_MAX,
   takeBackBook,
   unhideBook,
   type BookPile,
@@ -245,6 +247,8 @@ function PileRow({
 
 function PileDetail({ pile }: { pile: ReportPile }) {
   const [asking, setAsking] = useState<ModerationAction | null>(null)
+  // 가리기·숨기기에 적어 보내는 사유 (쓴 사람에게 그대로 전해짐, 약관 제26조 ⑩)
+  const [reason, setReason] = useState('')
   const queryClient = useQueryClient()
 
   const detail = useQuery({
@@ -254,13 +258,21 @@ function PileDetail({ pile }: { pile: ReportPile }) {
   })
 
   const act = useMutation({
-    mutationFn: (action: ModerationAction) => moderate(pile.kind, pile.id, action),
+    mutationFn: (action: ModerationAction) => moderate(pile.kind, pile.id, action, reason.trim()),
     onSuccess: () => {
-      setAsking(null)
+      close()
       queryClient.invalidateQueries({ queryKey: ['admin'] })
     },
     onError: () => setAsking(null),
   })
+
+  function close() {
+    setAsking(null)
+    setReason('')
+  }
+
+  // 사유를 적어야 하는 조치인지 (백엔드가 빈 사유를 거부한다 — 두 곳의 규칙이 같아야 함)
+  const needsReason = asking !== null && NOTIFIED.includes(asking)
 
   if (detail.isPending) {
     return <div className="mx-4 mb-4 h-24 animate-pulse rounded-lg bg-stone-100" />
@@ -329,13 +341,33 @@ function PileDetail({ pile }: { pile: ReportPile }) {
         busyLabel="처리 중…"
         busy={act.isPending}
         danger={asking ? Boolean(ACTIONS[asking].danger) : false}
+        confirmDisabled={needsReason && reason.trim().length === 0}
         onConfirm={() => asking && act.mutate(asking)}
-        onCancel={() => setAsking(null)}
+        onCancel={close}
       >
         <p className="rounded-lg bg-stone-100 p-3 font-serif text-[15px] text-stone-800">
           {found.title ?? found.body}
         </p>
         {found.warning && <p className="mt-2 text-down-600">※ {found.warning}</p>}
+
+        {/* 접거나 숨기면 쓴 사람에게 사유를 통지한다 (약관 제26조 ⑩) → 비워 둘 수 없음.
+            되돌리기·그대로 두기에는 알릴 일이 없어 칸을 두지 않는다 */}
+        {needsReason && (
+          <label className="mt-3 block">
+            <span className="text-[13px] text-stone-600">
+              사유 ({found.author_nickname}님에게 그대로 보입니다 · 비울 수 없음)
+            </span>
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              maxLength={REASON_MAX}
+              rows={3}
+              placeholder="예) 다른 작가를 향한 욕설이 담겨 있어요"
+              className="mt-1 w-full rounded-lg border border-stone-300 p-2 text-sm text-stone-800 outline-none focus:border-brand-600"
+            />
+          </label>
+        )}
+
         <p className="mt-2 text-stone-500">
           이 글에 쌓인 신고 {found.report_count}건이 모두 "처리됨"으로 표시됩니다.
         </p>

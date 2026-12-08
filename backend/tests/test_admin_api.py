@@ -206,7 +206,8 @@ def test_the_operator_changes_the_state_and_closes_the_reports(
 ):
     """어느 조치든 그 대상에 쌓인 신고를 모두 "처리됨"으로 표시한다"""
     answer = client.post(
-        "/api/admin/moderate", json={"kind": "sentence", "id": reported, "action": action}
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": reported, "action": action, "reason": "확인용"},
     )
 
     assert answer.status_code == 200
@@ -219,7 +220,10 @@ def test_the_operator_changes_the_state_and_closes_the_reports(
 
 def test_an_over_reported_sentence_can_be_brought_back(client, db_conn, operator, reported):
     """오신고 되돌리기 — 가장 자주 쓸 조치 (접힌 것도 지워진 것도 되살림)"""
-    client.post("/api/admin/moderate", json={"kind": "sentence", "id": reported, "action": "fold"})
+    client.post(
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": reported, "action": "fold", "reason": "확인용"},
+    )
 
     client.post(
         "/api/admin/moderate", json={"kind": "sentence", "id": reported, "action": "unfold"}
@@ -230,14 +234,77 @@ def test_an_over_reported_sentence_can_be_brought_back(client, db_conn, operator
 
 def test_folding_twice_is_refused(client, operator, reported):
     """이미 접힌 것을 또 접으라는 요청은 거부 (터미널 도구가 "이미 접힘"이라고 알려 주던 자리)"""
-    client.post("/api/admin/moderate", json={"kind": "sentence", "id": reported, "action": "fold"})
+    client.post(
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": reported, "action": "fold", "reason": "확인용"},
+    )
 
     answer = client.post(
-        "/api/admin/moderate", json={"kind": "sentence", "id": reported, "action": "fold"}
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": reported, "action": "fold", "reason": "확인용"},
     )
 
     assert answer.status_code == 409
     assert answer.json()["detail"]["code"] == "ALREADY_IN_STATE"
+
+
+def notices_for(db_conn, user_id):
+    """그 사람 알림함에 쌓인 "신고 처리" 줄 (최근 것부터)"""
+    return db_conn.execute(
+        text(
+            "SELECT actor_id, reason FROM notifications "
+            "WHERE user_id = :user AND kind = 'content_folded' ORDER BY id DESC"
+        ),
+        {"user": user_id},
+    ).all()
+
+
+def test_the_operator_tells_the_author_why(client, db_conn, operator, reported, seed):
+    """접거나 숨기면 **사유가 그대로** 쓴 사람에게 간다 (약관 제26조 ⑩)
+
+    누가 눌렀는지는 담지 않는다 — 신고 처리·이용 제한과 같다
+    """
+    client.post(
+        "/api/admin/moderate",
+        json={
+            "kind": "sentence",
+            "id": reported,
+            "action": "fold",
+            "reason": "욕설이 담겨 있어요",
+        },
+    )
+
+    notices = notices_for(db_conn, seed["voter"])
+    assert len(notices) == 1
+    assert notices[0].reason == "욕설이 담겨 있어요"
+    assert notices[0].actor_id is None
+
+
+def test_folding_without_a_reason_is_refused(client, db_conn, operator, reported, seed):
+    """사유가 없으면 접지 않는다 — 통지할 말이 없는 조치를 만들지 않기 위해 (빈칸도 안 됨)"""
+    answer = client.post(
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": reported, "action": "fold", "reason": "   "},
+    )
+
+    assert answer.status_code == 422
+    assert status_of(db_conn, reported) == "active"
+    assert notices_for(db_conn, seed["voter"]) == []
+
+
+def test_bringing_it_back_tells_nobody(client, db_conn, operator, reported, seed):
+    """되돌리기에는 알림이 가지 않는다 — 글이 그대로 다시 보이므로 화면이 곧 알림이다"""
+    client.post(
+        "/api/admin/moderate",
+        json={"kind": "sentence", "id": reported, "action": "fold", "reason": "확인용"},
+    )
+
+    client.post(
+        "/api/admin/moderate", json={"kind": "sentence", "id": reported, "action": "unfold"}
+    )
+
+    # 접을 때 간 한 줄뿐 (되돌렸다는 줄은 따로 쌓이지 않음)
+    assert len(notices_for(db_conn, seed["voter"])) == 1
 
 
 # ── 5. 비우기 ──

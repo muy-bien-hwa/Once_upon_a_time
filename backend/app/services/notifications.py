@@ -110,6 +110,7 @@ def notify(db: Session, user_id: int | None, kind: str, actor_id: int | None = N
 
     조용히 넘어가는 까닭: 부르는 쪽(문장 쓰기·투표·댓글)은 알림 때문에 실패해서는 안 된다.
     targets = story_id · sentence_id · post_id · comment_id 중 그 종류가 가리키는 칸만
+    (운영자 조치 알림은 reason도 함께 보낸다 — models/notification.py)
     """
     if user_id is None:
         # 받을 사람이 없는 일 (예: 첫 문장에는 이어 쓸 윗 문장이 없음)
@@ -368,6 +369,8 @@ def _to_out(row: Row, holes: dict[int, int]) -> NotificationOut:
         post_id=found.post_id,
         comment_id=found.comment_id,
         preview=preview,
+        # 운영자가 적어 보낸 사유 — 가려진 뒤에도 읽혀야 하므로 알림 줄에 그대로 담겨 있다 (D-19)
+        reason=found.reason,
         # 펴내기 투표 알림에만 붙는 수 (그 가지의 "삭제된 문장" 자리 수, D-107)
         deleted_count=holes.get(found.sentence_id) if found.kind == "book_vote_opened" else None,
     )

@@ -49,6 +49,9 @@ export type Notification = {
   comment_id: number | null
   // 지워졌거나 가려진 글·문장이면 null (서버가 본문을 보내지 않음)
   preview: string | null
+  // 운영자가 조치와 함께 적어 보낸 사유 (D-19, 약관 제26조 ⑩) — 다른 알림에서는 null.
+  // 신고가 쌓여 저절로 접힌 경우에도 null (사람이 고른 말이 없으므로)
+  reason: string | null
   // 펴내기 투표가 열렸다는 알림에만 채워지는 수 — 그 갈래의 "삭제된 문장" 자리 수 (D-107)
   // 찬성을 누르기 전에 구멍이 몇 개인 책인지 알 수 있어야 하므로 알림에도 함께 옴 (다른 종류는 null)
   deleted_count: number | null

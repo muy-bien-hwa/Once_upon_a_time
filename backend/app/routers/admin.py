@@ -52,9 +52,10 @@ def read_report(
 def moderate(data: ModerateCreate, db: DbSession, user: OperatorUser) -> ReportDetail:
     """되돌리기·가리기·숨기기·그대로 두기 (#64)
 
-    바뀐 모습을 그대로 돌려줌 → 화면이 그 자리에서 다시 그려진다 (다시 묻지 않음)
+    바뀐 모습을 그대로 돌려줌 → 화면이 그 자리에서 다시 그려진다 (다시 묻지 않음).
+    접거나 숨기는 경우에는 사유를 받아 쓴 사람에게 알린다 (약관 제26조 ⑩)
     """
-    return moderation.act(db, data.kind, data.id, data.action)
+    return moderation.act(db, data.kind, data.id, data.action, data.reason)
 
 
 @router.post("/reports/purge")

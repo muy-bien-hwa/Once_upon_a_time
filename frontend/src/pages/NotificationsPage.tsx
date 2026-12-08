@@ -270,6 +270,14 @@ function NotificationRow({ item, onRead }: { item: Notification; onRead: () => v
             pointsAtText && <p className="mt-0.5 text-sm text-stone-400">지워졌거나 신고 처리된 글</p>
           )}
 
+          {/* 운영자가 적어 보낸 사유 (D-19, 약관 제26조 ⑩)
+              가려진 글의 까닭은 글이 아니라 **이 줄에만** 남아 있다 → 본문처럼 접지 않고 그대로 보임 */}
+          {item.reason !== null && (
+            <p className="mt-1.5 rounded-lg bg-down-600/10 px-2.5 py-1.5 text-[13px] whitespace-pre-wrap text-stone-700 ring-1 ring-down-600/20">
+              사유: {item.reason}
+            </p>
+          )}
+
           {/* 투표가 열렸다는 알림에만 — 찬반을 누르기 전에 알아야 하는 수 (D-107) */}
           {item.deleted_count !== null && item.deleted_count > 0 && (
             <p className="mt-0.5 text-xs text-down-600 tabular-nums">

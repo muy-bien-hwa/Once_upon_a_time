@@ -18,6 +18,7 @@ from app.errors import api_error
 from app.models import Book, ForumComment, ForumPost, Report, Sentence, Story, User
 from app.models.report import REASONS
 from app.schemas.admin import (
+    NOTIFIED,
     BookDetail,
     BookPile,
     ModerationAction,
@@ -268,12 +269,20 @@ def _find(db: Session, kind: ModerationKind, target_id: int):
 
 
 def act(
-    db: Session, kind: ModerationKind, target_id: int, action: ModerationAction
+    db: Session,
+    kind: ModerationKind,
+    target_id: int,
+    action: ModerationAction,
+    reason: str = "",
 ) -> ReportDetail:
     """되돌리기·가리기·숨기기·그대로 두기 (D-19)
 
     어느 쪽이든 **그 대상에 쌓인 신고를 모두 "처리됨"으로 표시**한다 →
     목록에서 빠지고, 옛 신고 때문에 다시 접히지도 않는다 (새 신고가 기준만큼 모이면 다시 접힘)
+
+    접거나 숨기면 **쓴 사람에게 사유를 알린다** (약관 제26조 ⑩) — 신고가 쌓여 저절로 접힐 때와
+    같은 종류(content_folded)로 보내되, 운영자가 적은 사유를 함께 담는다.
+    저절로 접힐 때에는 사람이 고른 말이 없어 사유가 비어 있다 (services/reports.py)
     """
     target = _find(db, kind, target_id)
     status = ACTIONS[action]
@@ -285,9 +294,27 @@ def act(
     if kind == "sentence" and action in ("fold", "unfold"):
         # 자동 접힘과 **직접 가린 것**을 갈라 둔다 — 책 화면만 이 값을 본다 (D-19 결정 8)
         target.folded_by_operator_at = datetime.now(UTC) if action == "fold" else None
+    if action in NOTIFIED:
+        _notify_acted(db, kind, target, reason)
     # 상태를 바꾼 것도 이 안에서 함께 저장됨 (mark_handled가 commit한다)
     report_service.mark_handled(db, TARGETS[kind].column, target_id)
     return detail(db, kind, target_id)
+
+
+def _notify_acted(db: Session, kind: ModerationKind, target, reason: str) -> None:
+    """ "운영자가 내 글을 가렸고, 까닭은 이것이다"를 쓴 사람에게
+
+    **누가 눌렀는지는 담지 않는다**(actor를 비움) — 신고 처리·이용 제한과 같다.
+    되돌리기에는 보내지 않는다: 글이 그대로 다시 보이므로 화면이 곧 알림이다
+    """
+    story_id, _ = _story_of(db, kind, target)
+    points_at = {"story_id": story_id, TARGETS[kind].column.key: target.id}
+    if kind == "comment":
+        # 댓글은 어느 글의 댓글인지까지 있어야 알림함에서 눌러 갈 수 있음 (reports.py와 같음)
+        points_at["post_id"] = target.post_id
+    notifications.notify(
+        db, target.author_id, "content_folded", reason=reason.strip() or None, **points_at
+    )
 
 
 def purge(db: Session, keep: timedelta = report_service.HANDLED_KEEP) -> int:

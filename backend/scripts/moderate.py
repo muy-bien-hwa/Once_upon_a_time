@@ -116,6 +116,18 @@ QUESTIONS = {
 }
 
 
+def ask_reason() -> str | None:
+    """접거나 숨길 때 쓴 사람에게 보낼 사유 (비울 수 없음, 약관 제26조 ⑩)
+
+    화면과 같은 규칙이다 — 뒷문으로 들어오면 통지를 건너뛸 수 있게 두면 규칙이 갈라진다.
+    그만두려면 빈 줄을 넣으면 된다
+    """
+    reason = input("쓴 사람에게 보낼 사유 (그대로 전해집니다 / 빈 줄이면 그만두기): ").strip()
+    if not reason:
+        return None
+    return reason[:500]
+
+
 def change(db, kind: str, target_id: int, action: str) -> None:
     """보여주고 → 묻고 → 바꿈. 판단은 신고 내용이 아니라 **글 자체를 보고** 한다"""
     found = moderation.detail(db, kind, target_id)
@@ -123,13 +135,21 @@ def change(db, kind: str, target_id: int, action: str) -> None:
     if found.warning:
         print(f"※ {found.warning}")
 
+    reason = ""
+    if action in moderation.NOTIFIED:
+        asked = ask_reason()
+        if asked is None:
+            print("그만뒀어요.")
+            return
+        reason = asked
+
     question, done = QUESTIONS[action]
     if not confirm(question):
         print("그만뒀어요.")
         return
 
     try:
-        after = moderation.act(db, kind, target_id, action)
+        after = moderation.act(db, kind, target_id, action, reason)
     except HTTPException as refused:
         print(refused.detail["message"])
         return

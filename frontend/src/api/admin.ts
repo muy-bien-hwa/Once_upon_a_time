@@ -95,9 +95,23 @@ export function fetchReport(kind: ModerationKind, id: number, signal?: AbortSign
 }
 
 // 되돌리기·가리기·숨기기·그대로 두기 — 바뀐 모습을 그대로 돌려줌
-export function moderate(kind: ModerationKind, id: number, action: ModerationAction) {
-  return apiPost<ReportDetail>('/api/admin/moderate', { kind, id, action })
+//
+// 가리기·숨기기에는 사유를 반드시 보내야 한다 (약관 제26조 ⑩ — 쓴 사람에게 그대로 통지됨).
+// 되돌리기·그대로 두기에서는 보내도 쓰이지 않는다 (알릴 일이 없으므로)
+export function moderate(
+  kind: ModerationKind,
+  id: number,
+  action: ModerationAction,
+  reason = '',
+) {
+  return apiPost<ReportDetail>('/api/admin/moderate', { kind, id, action, reason })
 }
+
+// 사유를 적어야 하는 조치 (백엔드 schemas/admin.py의 NOTIFIED와 같아야 함)
+export const NOTIFIED: ModerationAction[] = ['fold', 'hide']
+
+// 사유는 500자까지 (신고 설명·제재 사유와 같은 길이)
+export const REASON_MAX = 500
 
 // 처리한 지 90일이 지난 신고 기록 지우기 (되돌릴 수 없음)
 export function purgeReports() {

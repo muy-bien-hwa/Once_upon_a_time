@@ -8,7 +8,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # 조치할 수 있는 대상 (책은 자동 접힘이 없어 따로 다룸, D-19)
 ModerationKind = Literal["sentence", "post", "comment"]
@@ -119,10 +119,23 @@ class ReportPileList(BaseModel):
     purgeable: int
 
 
+# 조치 사유를 **반드시** 적어야 하는 조치 (작성자에게 그대로 통지되므로, 약관 제26조 ⑩)
+NOTIFIED = ("fold", "hide")
+
+
 class ModerateCreate(BaseModel):
     kind: ModerationKind
     id: int
     action: ModerationAction
+    # 접거나 숨기는 경우에만 쓰이고 작성자에게 그대로 전해짐.
+    # 되돌리기·그대로 두기에서는 보내도 쓰이지 않는다 (알릴 일이 없으므로)
+    reason: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def _reason_when_notified(self) -> "ModerateCreate":
+        if self.action in NOTIFIED and not self.reason.strip():
+            raise ValueError("사유를 적어 주세요")
+        return self
 
 
 class PurgeOut(BaseModel):

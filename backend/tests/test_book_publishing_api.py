@@ -960,7 +960,7 @@ def test_a_sentence_the_operator_hid_is_hidden_in_the_book_too(
     acting(branch["creator"])
     client.post(
         "/api/admin/moderate",
-        json={"kind": "sentence", "id": branch["tail"], "action": "fold"},
+        json={"kind": "sentence", "id": branch["tail"], "action": "fold", "reason": "확인용"},
     )
 
     db_session.expire_all()

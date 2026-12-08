@@ -4,6 +4,7 @@
 - 가리키는 대상(이야기(스토리)·문장·글·댓글)은 종류(kind)마다 다름 → 쓰는 칸만 채우고 나머지는 비움
 - 본문·제목은 복사해 두지 않음: 대상이 지워지거나 접히면 그 화면의 규칙대로 가려야 하므로
   (복사해 두면 접힌 글의 제목이 알림함에만 남아 버린다, D-69)
+- 딱 하나 글자를 담는 칸이 reason이다 — 운영자가 조치와 함께 적어 보낸 사유 (아래 설명)
 """
 
 from datetime import datetime
@@ -37,6 +38,13 @@ class Notification(IdMixin, CreatedAtMixin, Base):
     sentence_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("sentences.id"))
     post_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("forum_posts.id"))
     comment_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("forum_comments.id"))
+    # 운영자가 조치와 함께 적어 보낸 사유 (D-19, 약관 제26조 ⑩)
+    #
+    # **알림 표에서 글자를 담아 두는 칸은 이것뿐이다.** 다른 알림은 본문을 복사하지 않고 읽을 때
+    # 대상에서 가져오는데(맨 위 설명), 이 글은 대상의 내용이 아니라 운영자가 그 사람에게 하는 말이다.
+    # 게다가 가려진 글의 사유는 **가려진 뒤에 읽혀야** 하므로 대상에서 가져올 수가 없다.
+    # 조치와 함께 쓰이지 않는 알림에서는 늘 비어 있다
+    reason: Mapped[str | None] = mapped_column(String(500))
     # 읽은 시각. 비어 있으면 아직 안 읽음 (종 옆 숫자가 세는 줄)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
