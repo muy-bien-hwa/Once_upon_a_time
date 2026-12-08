@@ -18,7 +18,7 @@ export default function PostCard({ post, from }: { post: PostSummary; from?: num
       {post.status === 'active' ? (
         <PostVote post={post} />
       ) : (
-        <div className="flex w-9 shrink-0 flex-col items-center text-[13px] text-stone-300">
+        <div className="flex w-9 shrink-0 flex-col items-center text-[13px] text-stone-500">
           <CaretUp />
           <span className="tabular-nums">{post.up_count - post.down_count}</span>
           <CaretDown />

@@ -91,7 +91,7 @@ export default function QuotePicker({ storyId, value, onChange }: Props) {
             if (event.key === 'Escape') close()
           }}
           placeholder="인용할 문장에 들어 있는 낱말 (예: 고양이)"
-          className="min-w-0 flex-1 text-[15px] text-stone-800 outline-none placeholder:text-stone-300"
+          className="min-w-0 flex-1 text-[15px] text-stone-800 outline-none placeholder:text-stone-500"
         />
         <button
           type="button"

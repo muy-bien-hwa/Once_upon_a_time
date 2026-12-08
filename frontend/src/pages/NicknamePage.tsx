@@ -78,7 +78,7 @@ export default function NicknamePage() {
                 value={nickname}
                 onChange={(event) => setValue(event.target.value)}
                 placeholder={me.nickname ?? '예) 밤의작가'}
-                className="mt-1 w-full border-b border-stone-200 pb-2 text-lg text-stone-800 outline-none placeholder:text-stone-300 focus:border-brand-600"
+                className="mt-1 w-full border-b border-stone-200 pb-2 text-lg text-stone-800 outline-none placeholder:text-stone-500 focus:border-brand-600"
               />
             </label>
 

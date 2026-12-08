@@ -71,7 +71,7 @@ export default function NewStoryPage() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="예) 말하는 고양이"
-              className="w-full text-lg text-stone-800 outline-none placeholder:text-stone-300"
+              className="w-full text-lg text-stone-800 outline-none placeholder:text-stone-500"
             />
           </Field>
 
@@ -82,7 +82,7 @@ export default function NewStoryPage() {
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
                 placeholder="예) 옛날 옛적에 산골 마을에 말하는 고양이가 살았다."
-                className="w-full font-serif text-sentence text-stone-800 outline-none placeholder:text-stone-300"
+                className="w-full font-serif text-sentence text-stone-800 outline-none placeholder:text-stone-500"
               />
             </Field>
           </div>

@@ -70,7 +70,7 @@ function Opened({ book }: { book: BookDetail }) {
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
           {book.story.title}
         </h1>
-        <span aria-hidden className="mx-auto my-4 block h-px w-10 bg-stone-400" />
+        <span aria-hidden className="mx-auto my-4 block h-px w-10 bg-hairline" />
         <p className="text-sm text-stone-500 tabular-nums">
           작가 {book.author_count}명
           <span aria-hidden className="mx-1.5 text-stone-300">

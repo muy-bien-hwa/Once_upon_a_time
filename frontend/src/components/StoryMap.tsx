@@ -444,7 +444,7 @@ function SentenceMapNode({ id, data }: NodeProps<SentenceNode>) {
         <span className={`line-clamp-2 w-full ${hidden ? '' : 'font-serif'}`}>{label}</span>
         {/* 아래 줄: 끝 표시와 추천 수 — 둘 다 없으면 줄 자체가 안 나옴 */}
         {(data.ended || data.upCount > 0) && (
-          <span className="flex shrink-0 items-center gap-1 text-[9px] tabular-nums opacity-70">
+          <span className="flex shrink-0 items-center gap-1 text-[9px] tabular-nums">
             {data.ended && (
               <span className="font-semibold">{data.published ? '도서관' : '끝'}</span>
             )}

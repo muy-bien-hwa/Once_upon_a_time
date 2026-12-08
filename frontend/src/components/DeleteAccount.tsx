@@ -68,7 +68,7 @@ export default function DeleteAccount({ nickname }: { nickname: string | null })
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               placeholder={nickname}
-              className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-stone-800 outline-none placeholder:text-stone-300 focus:border-down-600"
+              className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-stone-800 outline-none placeholder:text-stone-500 focus:border-down-600"
             />
           </label>
         )}

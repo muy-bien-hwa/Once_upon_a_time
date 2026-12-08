@@ -75,7 +75,7 @@ function Arrow({
         onPress()
       }}
       className={`rounded px-1 text-[13px] transition hover:bg-stone-100 disabled:opacity-50 ${
-        active ? (label === '추천' ? 'text-brand-600' : 'text-down-600') : 'text-stone-300'
+        active ? (label === '추천' ? 'text-brand-600' : 'text-down-600') : 'text-stone-500'
       }`}
     >
       <span className="flex justify-center">{mark}</span>

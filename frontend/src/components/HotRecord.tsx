@@ -42,7 +42,7 @@ export default function HotRecord() {
         </a>
       </div>
 
-      <span className="shrink-0 text-2xl font-bold text-stone-300">vs</span>
+      <span className="shrink-0 text-2xl font-bold text-stone-500">vs</span>
 
       <div className="flex-1">
         <p className="text-stone-600">지금 우리 기록</p>

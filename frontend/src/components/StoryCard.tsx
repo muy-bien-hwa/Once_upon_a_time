@@ -18,7 +18,7 @@ export default function StoryCard({ story }: { story: Story }) {
             {story.title}
           </Link>
         </h2>
-        <span aria-hidden className="my-3 block h-px w-7 shrink-0 bg-stone-400" />
+        <span aria-hidden className="my-3 block h-px w-7 shrink-0 bg-hairline" />
 
         {story.first_sentence_status === 'folded' ? (
           <p className="min-h-[3.7em] text-[15px] leading-[1.85] text-stone-500 sm:min-h-[5.55em]">

@@ -12,7 +12,8 @@ const ROW = 15
 const PLANK = 0.85
 
 // 책등 천 색 — 번호로 골라 늘 같은 색이 나옴 (화면을 다시 그려도 책이 색을 바꾸지 않게)
-const CLOTHS = ['#6b3f3a', '#3f5345', '#474368', '#7a5a2e', '#5a3a46', '#3f4d57']
+// 천 6색 — 어떤 천 위에서도 제목(ink 90%)과 작가줄(ink 75%)이 4.5:1을 넘도록 고른 값 (D-106)
+const CLOTHS = ['#6b3f3a', '#3f5345', '#474368', '#634925', '#5a3a46', '#3f4d57']
 
 export default function Bookcase({ books, dim }: { books: Book[]; dim: boolean }) {
   return (
@@ -97,7 +98,7 @@ function Spine({ book }: { book: Book }) {
         {book.story.title}
       </span>
       <span aria-hidden className="h-px w-3/5 shrink-0 bg-white/20" />
-      <span className="mt-1 max-h-[6rem] truncate text-[10.5px] text-library-dim [writing-mode:vertical-rl]">
+      <span className="mt-1 max-h-[6rem] truncate text-[11px] text-library-ink/75 [writing-mode:vertical-rl]">
         {author}
       </span>
     </Link>

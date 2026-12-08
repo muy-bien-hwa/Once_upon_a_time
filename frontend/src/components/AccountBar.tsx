@@ -57,7 +57,7 @@ function NotificationBell({ onDark }: { onDark: boolean }) {
         // 정확한 수는 위의 aria-label이 전하므로 이 글자는 읽지 않게 둠
         <span
           aria-hidden
-          className="absolute top-1.5 right-1 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] leading-4 font-semibold text-white tabular-nums"
+          className="absolute top-1.5 right-1 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[11px] leading-4 font-semibold text-white tabular-nums"
         >
           {count > 9 ? '9+' : count}
         </span>

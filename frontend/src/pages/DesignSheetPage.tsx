@@ -21,9 +21,32 @@ function contrast(front: string, back: string): number {
   return (light + 0.05) / (dark + 0.05)
 }
 
+// 반투명 글자가 바탕 위에 포개져 **실제로 보이는 색**. /75 /90 같은 투명도는
+// 대비를 깎으므로 토큰 값 그대로 재면 거짓말이 된다
+function over(front: string, back: string, alpha: number): string {
+  const part = (hex: string, at: number) => parseInt(hex.replace('#', '').slice(at, at + 2), 16)
+  const mixed = [0, 2, 4].map((at) =>
+    Math.round(part(front, at) * alpha + part(back, at) * (1 - alpha)),
+  )
+  return '#' + mixed.map((v) => v.toString(16).padStart(2, '0')).join('')
+}
+
 const PAPER = '#f7f4ee'
 const CARD = '#ffffff'
+const TOGGLE = '#e7e5e4'
 const LIBRARY = '#2b1f18'
+const LIBRARY_INK = '#f1e6d4'
+
+// 책꽂이의 책 천 6색 (Bookcase.tsx의 CLOTHS와 같은 값)
+const CLOTHS = ['#6b3f3a', '#3f5345', '#474368', '#634925', '#5a3a46', '#3f4d57']
+
+// 재는 바탕 한 칸
+type On = { hex: string; label: string }
+const ON_PAPER: On[] = [
+  { hex: PAPER, label: '종이' },
+  { hex: CARD, label: '흰 카드' },
+  { hex: TOGGLE, label: '토글 바탕' },
+]
 
 // text: true = **글자로 쓰는 색**. 배경으로만 쓰는 색에 대비를 적으면 거짓말이 된다
 type Swatch = { name: string; hex: string; role: string; text?: boolean }
@@ -32,14 +55,16 @@ const SURFACES: Swatch[] = [
   { name: '바랜 종이', hex: PAPER, role: '모든 화면의 바탕' },
   { name: '흰 종이', hex: CARD, role: '카드·패널' },
   { name: '버튼 종이', hex: '#ebe5d8', role: '버튼 바탕 (바탕보다 한 단계 진함)' },
-  { name: '선', hex: '#e7e5e4', role: '구분선·테두리' },
+  { name: '선', hex: TOGGLE, role: '구분선·테두리·토글 바탕' },
+  { name: '머리카락 선', hex: '#a6a09b', role: '제목 아래 얕은 구분선 (꾸밈 전용, 글자 금지)' },
 ]
 
+// 흐린 글자는 **한 단계뿐**이다 (D-106). 바탕이 밝은 종이라 4.5:1을 지키면서
+// 더 흐린 회색을 하나 더 둘 자리가 없다 → 더 낮추고 싶으면 색이 아니라 크기·굵기로
 const INKS: Swatch[] = [
   { name: '먹', hex: '#292524', role: '본문 글자', text: true },
   { name: '묽은 먹', hex: '#57534e', role: '덜 중요한 본문', text: true },
-  { name: '연한 회색', hex: '#79716b', role: '보조 설명·수치', text: true },
-  { name: '아주 연한 회색', hex: '#a6a09b', role: '여백 글자·맨 아래 링크', text: true },
+  { name: '흐린 회색', hex: '#6d6560', role: '보조 설명·수치·맨 아래 링크·안내문', text: true },
 ]
 
 const ACCENTS: Swatch[] = [
@@ -47,8 +72,8 @@ const ACCENTS: Swatch[] = [
   { name: '깊은 숲 초록', hex: '#256448', role: '호버·초록 글자', text: true },
   { name: '옅은 초록 물', hex: '#eef6f1', role: '지금 읽는 문장 바탕 (배경 전용)' },
   { name: '벽돌 빨강', hex: '#b4453c', role: '비추천·삭제·위험', text: true },
-  { name: '금', hex: '#a97d18', role: 'Hot 1위 숫자', text: true },
-  { name: '은', hex: '#767c83', role: 'Hot 2위 숫자', text: true },
+  { name: '금', hex: '#8d6814', role: 'Hot 1위 숫자', text: true },
+  { name: '은', hex: '#6a6f76', role: 'Hot 2위 숫자', text: true },
   { name: '동', hex: '#96643a', role: 'Hot 3위 숫자', text: true },
 ]
 
@@ -56,7 +81,7 @@ const LIBRARY_COLORS: Swatch[] = [
   { name: '어두운 방', hex: LIBRARY, role: '도서관 바탕 (배경 전용)' },
   { name: '벽', hex: '#3a2a20', role: '오른쪽 문·틀 (배경 전용)' },
   { name: '도서관 먹', hex: '#f1e6d4', role: '어두운 나무 위 본문', text: true },
-  { name: '도서관 흐린 먹', hex: '#c3ad92', role: '어두운 나무 위 보조', text: true },
+  { name: '도서관 흐린 먹', hex: '#c3ad92', role: '어두운 방 위 보조. 책등에는 못 씀', text: true },
   { name: '널빤지', hex: '#6d4a32', role: '책꽂이 면 (배경 전용)' },
   { name: '널빤지 윗면', hex: '#8d6344', role: '널빤지 위쪽 밝은 선 (배경 전용)' },
   { name: '널빤지 아랫면', hex: '#432d1f', role: '널빤지 아래 그늘 (배경 전용)' },
@@ -65,10 +90,11 @@ const LIBRARY_COLORS: Swatch[] = [
 const RULES = [
   ['The One Green Rule', '색을 가진 것은 초록 하나뿐. 빨강은 경고, 금·은·동은 랭킹 전용'],
   ['The Faded Paper Rule', '바탕이 미색이어야 흰 카드가 종이 두 장으로 보인다. 둘 중 하나만 바꾸면 무너짐'],
+  ['The One Faded Grey Rule', '흐린 글자색은 한 단계뿐. 더 낮추려면 색이 아니라 크기·굵기로'],
   ['The Other Room Rule', '짙은 나무색은 도서관 한 화면의 것'],
   ['The Serif-Is-The-Story Rule', '명조는 사람이 쓴 문장과 작품 제목에만'],
   ['The Keep-All Rule', '한글은 단어 단위로 줄바꿈'],
-  ['The Eleven-Pixel Floor', '기능 글자는 11px 아래로 안 내려감'],
+  ['The Eleven-Pixel Floor', '기능 글자는 11px 아래로 안 내려감 (예외: 갈래 지도 칸의 아래 줄 9px)'],
   ['The Stacked-Not-Floating Rule', '그림자는 아래로만 얕게. 더 깊게 하려면 한 장을 더 포갬'],
   ['The No-Pill Rule', '완전히 둥근 버튼을 만들지 않음'],
 ]
@@ -93,11 +119,19 @@ export default function DesignSheetPage() {
           </p>
         </header>
 
-        <Section title="색" note="글자 색은 종이 바탕·흰 카드 위에서 잰 대비를 함께 적었어요. 본문 기준은 4.5:1입니다.">
+        <Section
+          title="색"
+          note="글자 색은 실제로 올라가는 바탕마다 대비를 재서 적었어요. 본문 기준은 4.5:1 (WCAG AA)이고, 숫자는 이 화면을 그릴 때 계산합니다."
+        >
           <SwatchRow label="바탕과 선" items={SURFACES} />
-          <SwatchRow label="글자" items={INKS} showContrast />
-          <SwatchRow label="포인트" items={ACCENTS} showContrast />
-          <SwatchRow label="도서관 (이 화면에서만)" items={LIBRARY_COLORS} against={LIBRARY} />
+          <SwatchRow label="글자" items={INKS} on={ON_PAPER} />
+          <SwatchRow label="포인트" items={ACCENTS} on={ON_PAPER.slice(0, 2)} />
+          <SwatchRow
+            label="도서관 (이 화면에서만)"
+            items={LIBRARY_COLORS}
+            on={[{ hex: LIBRARY, label: '어두운 방' }]}
+          />
+          <Spines />
         </Section>
 
         <Section title="글꼴" note="명조는 사람이 쓴 문장에만, 나머지는 전부 고딕.">
@@ -133,7 +167,7 @@ export default function DesignSheetPage() {
 
         <Section title="버튼" note="둥글지 않아요. 귀퉁이를 자르거나(꼬리표) 접습니다(쪽지). 눌러 보세요 — 1px 내려가고, 접힌 귀퉁이는 커집니다.">
           <div className="rounded-lg bg-white p-6 shadow-paper ring-1 ring-stone-200/60">
-            <Row label="꼬리표 (.btn-tag) — 기본">
+            <Row label="꼬리표 (.btn-tag), 기본">
               <button type="button" className="btn btn-tag btn-sm">작게</button>
               <button type="button" className="btn btn-tag">보통</button>
               <button type="button" className="btn btn-tag btn-primary">주요 동작</button>
@@ -143,15 +177,15 @@ export default function DesignSheetPage() {
               <button type="button" className="btn btn-tag btn-ink">거르개</button>
               <button type="button" className="btn btn-tag" disabled>못 누름</button>
             </Row>
-            <Row label="접힌 쪽지 (.btn-fold) — 새로 시작하는 동작">
+            <Row label="접힌 쪽지 (.btn-fold), 새로 시작하는 동작">
               <button type="button" className="btn btn-fold btn-sm">작게</button>
               <button type="button" className="btn btn-fold">글쓰기</button>
               <button type="button" className="btn btn-fold btn-lg btn-primary">새 이야기</button>
             </Row>
-            <Row label="화살표 (.btn-nav) — 돌아가는 길">
+            <Row label="화살표 (.btn-nav), 돌아가는 길">
               <button type="button" className="btn btn-nav">목록</button>
             </Row>
-            <Row label="조용한 버튼 (.btn-quiet) — 아직 안 누른 추천">
+            <Row label="조용한 버튼 (.btn-quiet), 아직 안 누른 추천">
               <button type="button" className="btn btn-quiet btn-vote">▲ 12</button>
               <button type="button" className="btn btn-quiet btn-vote">▼ 0</button>
             </Row>
@@ -183,7 +217,7 @@ export default function DesignSheetPage() {
                 <h3 className="font-serif text-[18.5px] font-semibold tracking-tight text-stone-900">
                   말하는 고양이
                 </h3>
-                <span aria-hidden className="my-3 block h-px w-7 bg-stone-400" />
+                <span aria-hidden className="my-3 block h-px w-7 bg-hairline" />
                 <p className="font-serif text-[15.5px] leading-[1.85] text-stone-600">
                   옛날 옛적에 산골 마을에 말하는 고양이가 살았다.
                 </p>
@@ -214,11 +248,11 @@ export default function DesignSheetPage() {
                 }}
               >
                 <span aria-hidden className="h-px w-3/5 bg-white/30" />
-                <span className="my-1 flex-1 font-serif text-[13.5px] font-medium [writing-mode:vertical-rl]">
+                <span className="my-1 min-h-0 flex-1 truncate font-serif text-[13.5px] font-medium [writing-mode:vertical-rl]">
                   펴내기 한 바퀴
                 </span>
                 <span aria-hidden className="h-px w-3/5 bg-white/20" />
-                <span className="mt-1 text-[10.5px] text-library-dim [writing-mode:vertical-rl]">
+                <span className="mt-1 text-[11px] text-library-ink/75 [writing-mode:vertical-rl]">
                   개발자 외 1명
                 </span>
               </div>
@@ -280,15 +314,12 @@ function TypeRow({ name, children }: { name: string; children: ReactNode }) {
 function SwatchRow({
   label,
   items,
-  showContrast = false,
-  against,
+  on,
 }: {
   label: string
   items: Swatch[]
-  // 종이·흰 카드 두 바탕에서 잰 대비를 함께 보여 줄지
-  showContrast?: boolean
-  // 도서관처럼 바탕이 다른 묶음은 그 바탕에서 잼
-  against?: string
+  // 이 색들을 어느 바탕에서 재는지. 비워 두면 대비를 안 적는다 (배경 전용 묶음)
+  on?: On[]
 }) {
   return (
     <div className="mb-6">
@@ -309,13 +340,53 @@ function SwatchRow({
               {item.hex}
             </code>
             <span className="min-w-0 flex-1 text-[13px] text-stone-600">{item.role}</span>
-            {showContrast && item.text && (
-              <span className="flex shrink-0 gap-1.5">
-                <Ratio value={contrast(item.hex, PAPER)} on="종이" />
-                <Ratio value={contrast(item.hex, CARD)} on="흰 카드" />
+            {on && item.text && (
+              <span className="flex shrink-0 flex-wrap gap-1.5">
+                {on.map((back) => (
+                  <Ratio key={back.hex} value={contrast(item.hex, back.hex)} on={back.label} />
+                ))}
               </span>
             )}
-            {against && item.text && <Ratio value={contrast(item.hex, against)} on="어두운 방" />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// 책등 — 가장 까다로운 자리. 바탕이 책마다 다른 천 색이고 글자는 반투명이라,
+// 토큰 값만 보면 통과처럼 보이지만 실제로 포개진 색으로 재야 맞다
+function Spines() {
+  return (
+    <div className="mb-6">
+      <p className="mb-2 text-[13px] font-medium text-stone-600">
+        책등 (천 6색 × 반투명 글자. 포개진 실제 색으로 잼)
+      </p>
+      <ul className="overflow-hidden rounded-lg bg-white shadow-paper ring-1 ring-stone-200/60">
+        {CLOTHS.map((cloth) => (
+          <li
+            key={cloth}
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-stone-100 px-4 py-3 first:border-0"
+          >
+            <span
+              className="flex h-14 w-24 shrink-0 flex-col items-center justify-center gap-0.5 rounded-t-[3px]"
+              style={{
+                backgroundColor: cloth,
+                backgroundImage:
+                  'linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3))',
+              }}
+            >
+              <span className="font-serif text-[13.5px] font-medium text-library-ink/90">제목</span>
+              <span className="text-[11px] text-library-ink/75">작가 2명</span>
+            </span>
+            <code className="w-20 shrink-0 text-[12px] text-stone-500 tabular-nums">{cloth}</code>
+            <span className="min-w-0 flex-1 text-[13px] text-stone-600">
+              제목 = 도서관 먹 90% · 작가 = 도서관 먹 75%
+            </span>
+            <span className="flex shrink-0 gap-1.5">
+              <Ratio value={contrast(over(LIBRARY_INK, cloth, 0.9), cloth)} on="제목" />
+              <Ratio value={contrast(over(LIBRARY_INK, cloth, 0.75), cloth)} on="작가" />
+            </span>
           </li>
         ))}
       </ul>
@@ -335,7 +406,7 @@ function Ratio({ value, on }: { value: number; on: string }) {
 
   return (
     <span
-      title={`${on} 위에서 ${value.toFixed(1)}:1 — ${pass ? '통과' : large ? '큰 글자만 통과' : '기준 미달'}`}
+      title={`${on} 위에서 ${value.toFixed(1)}:1, ${pass ? '통과' : large ? '큰 글자만 통과' : '기준 미달'}`}
       className={`rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${tone}`}
     >
       {on} {value.toFixed(1)}

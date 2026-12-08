@@ -13,6 +13,17 @@
   --text-sentence--line-height: 1.8;
   --text-sentence--letter-spacing: -0.003em;
 
+  /* 흐린 글자색 (D-106) — Tailwind 기본 stone-400·stone-500은 바랜 종이 위에서 2.4:1·4.4:1이라
+     WCAG AA(4.5:1)에 못 미쳤다. 바탕이 밝은 종이라 AA를 지키면서 쓸 수 있는 흐린 회색은 한 단계뿐 →
+     두 이름을 같은 값으로 모았다. 더 흐리게 보이고 싶을 때는 색이 아니라 크기·굵기로 낮춘다.
+     #6d6560 : 바랜 종이 5.20 · 흰 카드 5.71 · stone-200(토글 바탕) 4.54 */
+  --color-stone-400: #6d6560;
+  --color-stone-500: #6d6560;
+
+  /* 옛 stone-400(#a6a09b)은 **글자로는** 못 쓰지만 종이 위 얕은 구분선으로는 꼭 맞는 값이라
+     장식 전용 이름으로 남겼다. 선·점 같은 꾸밈에만 쓴다 — 여기에 글자를 올리면 2.4:1이 된다 */
+  --color-hairline: #a6a09b;
+
   /* 포인트 색: 차분한 초록 (버튼, 지금 위치, 기록 숫자 등에만 씀) */
   --color-brand-50: #eef6f1;
   --color-brand-100: #d7eade;
@@ -22,9 +33,10 @@
   /* 비추천 강조 색: 추천(초록)과 구분되는 벽돌빛 빨강 */
   --color-down-600: #b4453c;
 
-  /* Hot Top 1·2·3 메달 색 (금·은·동) — 종이 배경에서도 읽히도록 조금 어둡게 */
-  --color-medal-gold: #a97d18;
-  --color-medal-silver: #767c83;
+  /* Hot Top 1·2·3 메달 색 (금·은·동) — 등수는 16px 굵은 글씨라 "큰 글자" 완화를 못 받는다.
+     종이 위에서 셋 다 4.5:1을 넘기는 값: 금 4.64 · 은 4.61 · 동 4.58 (D-106) */
+  --color-medal-gold: #8d6814;
+  --color-medal-silver: #6a6f76;
   --color-medal-bronze: #96643a;
 
   /* 종이 색 배경 (흰 카드가 떠 보이도록) */
@@ -226,7 +238,9 @@
   }
   .btn-quiet {
     background-color: transparent;
-    color: #a8a29e;
+    /* 누를 수 있는 단추라 연하게 두더라도 AA(4.5:1)를 지켜야 한다.
+       토큰을 그대로 쓴다 → 흐린 회색을 고치면 여기도 따라온다 (D-106) */
+    color: var(--color-stone-500);
     clip-path: none;
   }
   .btn-quiet:hover {
