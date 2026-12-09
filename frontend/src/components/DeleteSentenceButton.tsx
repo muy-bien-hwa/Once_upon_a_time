@@ -113,7 +113,7 @@ export default function DeleteSentenceButton({
       )}
 
       {remove.isError && (
-        <span className="relative z-10 text-xs text-red-500">{remove.error.message}</span>
+        <span className="relative z-10 text-xs text-down-600">{remove.error.message}</span>
       )}
     </>
   )

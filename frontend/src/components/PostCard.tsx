@@ -63,7 +63,7 @@ export default function PostCard({ post, from }: { post: PostSummary; from?: num
               ) : (
                 <LevelBadge name={post.author_level_name} label={post.author_level_label} />
               )}
-              <span aria-hidden className="text-stone-300">
+              <span aria-hidden>
                 ·
               </span>
             </>
@@ -71,7 +71,7 @@ export default function PostCard({ post, from }: { post: PostSummary; from?: num
           <time dateTime={post.created_at} title={formatDate(post.created_at)}>
             {formatTimeAgo(post.created_at)}
           </time>
-          <span aria-hidden className="text-stone-300">
+          <span aria-hidden>
             ·
           </span>
           <span className="tabular-nums">댓글 {post.comment_count}</span>

@@ -26,7 +26,7 @@ export default function ProposalRow({ proposal }: { proposal: BookProposal }) {
         {/* 탈퇴한 작가는 서버가 "탈퇴한 작가"로 보내 줌 → 이름을 링크로 만들지 않음 */}
         <span className="font-medium text-stone-700">{proposal.proposer_nickname}</span>
         님이 올렸어요
-        <span aria-hidden className="mx-1.5 text-stone-300">
+        <span aria-hidden className="mx-1.5">
           ·
         </span>
         <time dateTime={proposal.closes_at}>{formatDate(proposal.closes_at)}에 닫힘</time>

@@ -129,7 +129,7 @@ export default function ForumPostPage() {
                             label={post!.author_level_label}
                           />
                         )}
-                        <span aria-hidden className="text-stone-300">
+                        <span aria-hidden>
                           ·
                         </span>
                       </>
@@ -179,7 +179,7 @@ export default function ForumPostPage() {
                   </button>
                 )}
                 {remove.isError && (
-                  <span className="text-sm text-red-500">{remove.error.message}</span>
+                  <span className="text-sm text-down-600">{remove.error.message}</span>
                 )}
               </div>
             </article>

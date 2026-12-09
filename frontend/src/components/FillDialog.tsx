@@ -138,7 +138,7 @@ export default function FillDialog({ sentenceId, onClose }: Props) {
           </button>
         </div>
       ) : fill.isError ? (
-        <p className="mt-4 text-sm text-red-500">{fill.error.message}</p>
+        <p className="mt-4 text-sm text-down-600">{fill.error.message}</p>
       ) : (
         <div className="mt-4 space-y-4">
           <p className="text-sm text-stone-600">
@@ -168,7 +168,7 @@ export default function FillDialog({ sentenceId, onClose }: Props) {
                   </p>
                   <p className="mt-1 text-[13px] text-stone-500 tabular-nums">
                     후보 {round.candidates.length}개 · 표 {round.vote_count}개
-                    <span aria-hidden className="mx-1.5 text-stone-300">
+                    <span aria-hidden className="mx-1.5">
                       ·
                     </span>
                     <time dateTime={round.closes_at}>{formatDate(round.closes_at)}에 닫힘</time>
@@ -268,7 +268,7 @@ export default function FillDialog({ sentenceId, onClose }: Props) {
                       className="w-full font-serif text-sentence text-stone-800 outline-none placeholder:text-stone-400"
                     />
                     <div className="mt-3 flex items-center gap-2 text-sm">
-                      <span className={length > MAX_LENGTH ? 'text-red-500' : 'text-stone-400'}>
+                      <span className={length > MAX_LENGTH ? 'text-down-600' : 'text-stone-400'}>
                         {[...text].length}/{MAX_LENGTH}
                       </span>
                       <button
@@ -287,7 +287,7 @@ export default function FillDialog({ sentenceId, onClose }: Props) {
             </>
           )}
 
-          {failed && !vanished && <p className="text-sm text-red-500">{failed.message}</p>}
+          {failed && !vanished && <p className="text-sm text-down-600">{failed.message}</p>}
 
           {/* 무슨 일이 벌어지는지 — 되돌릴 수 없는 대목(결과 글에 남음)을 끝에 둠 */}
           {data!.fillable && (

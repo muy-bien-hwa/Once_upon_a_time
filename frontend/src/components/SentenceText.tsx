@@ -7,7 +7,7 @@ export default function SentenceText({ sentence }: { sentence: Sentence }) {
     return <p className="text-[15px] text-stone-500">신고 처리된 문장입니다.</p>
   }
   if (sentence.status === 'deleted') {
-    return <p className="text-[15px] text-red-500">삭제된 문장</p>
+    return <p className="text-[15px] text-down-600">삭제된 문장</p>
   }
   // 이야기 문장은 명조 (D-79) / 한 줄이 너무 길지 않게 폭 제한
   return <p className="max-w-[34em] font-serif text-sentence text-stone-800">{sentence.content}</p>

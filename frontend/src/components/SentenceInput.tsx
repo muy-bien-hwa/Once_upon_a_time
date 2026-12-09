@@ -89,7 +89,7 @@ export default function SentenceInput({ parent }: { parent: Sentence }) {
       />
 
       <div className="mt-3 flex items-center gap-2 text-sm">
-        <span className={length > MAX_LENGTH ? 'text-red-500' : 'text-stone-400'}>
+        <span className={length > MAX_LENGTH ? 'text-down-600' : 'text-stone-400'}>
           {[...text].length}/{MAX_LENGTH}
         </span>
         <button
@@ -113,7 +113,7 @@ export default function SentenceInput({ parent }: { parent: Sentence }) {
         </button>
       </div>
 
-      {write.isError && <p className="mt-2 text-sm text-red-500">{write.error.message}</p>}
+      {write.isError && <p className="mt-2 text-sm text-down-600">{write.error.message}</p>}
 
       <ConfirmDialog
         open={confirming}

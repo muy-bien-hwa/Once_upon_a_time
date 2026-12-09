@@ -69,7 +69,7 @@ export default function AuthorListDialog({ storyId, open, onClose }: Props) {
         {isPending ? (
           <div className="h-24 animate-pulse rounded-lg bg-stone-100" />
         ) : isError ? (
-          <p className="py-6 text-center text-sm text-red-500">{error.message}</p>
+          <p className="py-6 text-center text-sm text-down-600">{error.message}</p>
         ) : (
           <ul className="divide-y divide-stone-200">
             {data.items.map((author) => (
@@ -94,7 +94,7 @@ export default function AuthorListDialog({ storyId, open, onClose }: Props) {
             ))}
           </ul>
         )}
-        {change.isError && <p className="mt-2 text-sm text-red-500">{change.error.message}</p>}
+        {change.isError && <p className="mt-2 text-sm text-down-600">{change.error.message}</p>}
       </div>
     </dialog>
   )

@@ -104,7 +104,7 @@ export default function NewPostPage() {
               </Field>
             </div>
 
-            {write.isError && <p className="mt-4 text-sm text-red-500">{write.error.message}</p>}
+            {write.isError && <p className="mt-4 text-sm text-down-600">{write.error.message}</p>}
 
             <div className="mt-6 flex justify-end gap-2">
               <Link
@@ -157,7 +157,7 @@ function Field({
     <label className="block">
       <span className="flex items-center gap-2 text-sm text-stone-500">
         {label}
-        <span className={`ml-auto ${length > max ? 'text-red-500' : 'text-stone-400'}`}>
+        <span className={`ml-auto ${length > max ? 'text-down-600' : 'text-stone-400'}`}>
           {length}/{max}
         </span>
       </span>

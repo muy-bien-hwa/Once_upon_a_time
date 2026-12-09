@@ -73,11 +73,11 @@ function Opened({ book }: { book: BookDetail }) {
         <span aria-hidden className="mx-auto my-4 block h-px w-10 bg-hairline" />
         <p className="text-sm text-stone-500 tabular-nums">
           작가 {book.author_count}명
-          <span aria-hidden className="mx-1.5 text-stone-300">
+          <span aria-hidden className="mx-1.5">
             ·
           </span>
           {book.sentence_count}문장
-          <span aria-hidden className="mx-1.5 text-stone-300">
+          <span aria-hidden className="mx-1.5">
             ·
           </span>
           <time dateTime={book.published_at}>{formatDate(book.published_at)} 펴냄</time>

@@ -101,7 +101,7 @@ export default function BranchBookPanel({ sentence, storyCreator }: Props) {
         <p className="mt-1 text-[13px] text-stone-500">
           <span className="font-medium text-stone-700">{proposal.proposer_nickname}</span>
           님이 올렸어요
-          <span aria-hidden className="mx-1.5 text-stone-300">
+          <span aria-hidden className="mx-1.5">
             ·
           </span>
           <time dateTime={proposal.closes_at}>{formatDate(proposal.closes_at)}에 닫힘</time>
@@ -132,7 +132,7 @@ export default function BranchBookPanel({ sentence, storyCreator }: Props) {
           {proposal.no_count}
           {proposal.decided_at !== null && (
             <>
-              <span aria-hidden className="mx-1.5 text-stone-300">
+              <span aria-hidden className="mx-1.5">
                 ·
               </span>
               <time dateTime={proposal.decided_at}>{formatDate(proposal.decided_at)}</time>
@@ -182,7 +182,7 @@ export default function BranchBookPanel({ sentence, storyCreator }: Props) {
         </>
       )}
 
-      {propose.isError && <p className="mt-2 text-xs text-red-500">{propose.error.message}</p>}
+      {propose.isError && <p className="mt-2 text-xs text-down-600">{propose.error.message}</p>}
     </div>
   )
 }

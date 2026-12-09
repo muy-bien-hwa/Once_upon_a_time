@@ -398,6 +398,8 @@ function Spines() {
 function Ratio({ value, on }: { value: number; on: string }) {
   const pass = value >= 4.5
   const large = !pass && value >= 3
+  // 신호등 노랑·빨강은 **이 점검 화면 전용**이다. 제품 화면에서 쓰는 빨강은
+  // 벽돌 빨강(text-down-600) 하나뿐 — The One Green Rule
   const tone = pass
     ? 'bg-brand-50 text-brand-700'
     : large

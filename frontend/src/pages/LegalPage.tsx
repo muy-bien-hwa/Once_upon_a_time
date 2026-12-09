@@ -55,7 +55,13 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
               )}
               {chapter.articles.map((item) => (
                 <section key={item.title} className="mt-7">
-                  <h3 className="font-serif font-bold text-stone-900">{item.title}</h3>
+                  {/* 장 이름이 없는 문서(운영정책·처리방침)에서는 조항이 제목 바로 아래 단계다.
+                      h1 다음에 h3를 쓰면 화면 낭독기의 목차가 한 칸 비어 끊긴다 */}
+                  {chapter.name ? (
+                    <h3 className="font-serif font-bold text-stone-900">{item.title}</h3>
+                  ) : (
+                    <h2 className="font-serif font-bold text-stone-900">{item.title}</h2>
+                  )}
                   <div className="mt-2 flex flex-col gap-2">
                     {item.blocks.map((block, index) => (
                       <Block key={index} block={block} />

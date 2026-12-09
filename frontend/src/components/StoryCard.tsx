@@ -33,11 +33,11 @@ export default function StoryCard({ story }: { story: Story }) {
         <p className="mt-4 text-[13px] text-stone-500 tabular-nums">
           {/* 핵심 지표(작가 수)만 진하게 */}
           <span className="font-semibold text-stone-700">작가 {story.author_count}명</span>
-          <span aria-hidden className="mx-1.5 text-stone-300">
+          <span aria-hidden className="mx-1.5">
             ·
           </span>
           최장 {story.max_depth + 1}문장
-          <span aria-hidden className="mx-1.5 text-stone-300">
+          <span aria-hidden className="mx-1.5">
             ·
           </span>
           <time dateTime={story.created_at} title={formatDate(story.created_at)}>

@@ -115,7 +115,7 @@ export default function ReportButton({
       </button>
 
       {needLogin && (
-        <span className="relative z-10 flex items-center gap-2 text-red-500">
+        <span className="relative z-10 flex items-center gap-2 text-down-600">
           로그인이 필요해요.
           <LoginButton small />
         </span>
@@ -177,10 +177,10 @@ export default function ReportButton({
             />
           </label>
           <div className="flex items-center gap-2">
-            <span className={length > DETAIL_MAX ? 'text-red-500' : 'text-stone-400'}>
+            <span className={length > DETAIL_MAX ? 'text-down-600' : 'text-stone-400'}>
               {length}/{DETAIL_MAX}
             </span>
-            {send.isError && <span className="text-red-500">{send.error.message}</span>}
+            {send.isError && <span className="text-down-600">{send.error.message}</span>}
           </div>
           <p className="mt-2 text-stone-400">신고 내용은 운영자만 봅니다.</p>
         </ConfirmDialog>
