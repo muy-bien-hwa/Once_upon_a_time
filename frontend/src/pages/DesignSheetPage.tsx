@@ -31,7 +31,7 @@ function over(front: string, back: string, alpha: number): string {
   return '#' + mixed.map((v) => v.toString(16).padStart(2, '0')).join('')
 }
 
-const PAPER = '#f7f4ee'
+const PAPER = '#f4f4f4'
 const CARD = '#ffffff'
 const TOGGLE = '#e7e5e4'
 const LIBRARY = '#2b1f18'
@@ -52,9 +52,9 @@ const ON_PAPER: On[] = [
 type Swatch = { name: string; hex: string; role: string; text?: boolean }
 
 const SURFACES: Swatch[] = [
-  { name: '바랜 종이', hex: PAPER, role: '모든 화면의 바탕' },
+  { name: 'off-white 종이', hex: PAPER, role: '모든 화면의 바탕' },
   { name: '흰 종이', hex: CARD, role: '카드·패널' },
-  { name: '버튼 종이', hex: '#ebe5d8', role: '버튼 바탕 (바탕보다 한 단계 진함)' },
+  { name: '버튼 종이', hex: '#e5e5e5', role: '버튼 바탕 (바탕보다 한 단계 진함)' },
   { name: '선', hex: TOGGLE, role: '구분선·테두리·토글 바탕' },
   { name: '머리카락 선', hex: '#a6a09b', role: '제목 아래 얕은 구분선 (꾸밈 전용, 글자 금지)' },
 ]
@@ -68,9 +68,9 @@ const INKS: Swatch[] = [
 ]
 
 const ACCENTS: Swatch[] = [
-  { name: '숲 초록', hex: '#2f7d5a', role: '누르는 것·지금 위치·기록', text: true },
-  { name: '깊은 숲 초록', hex: '#256448', role: '호버·초록 글자', text: true },
-  { name: '옅은 초록 물', hex: '#eef6f1', role: '지금 읽는 문장 바탕 (배경 전용)' },
+  { name: '깊은 초록', hex: '#1f6b3a', role: '누르는 것·지금 위치·기록', text: true },
+  { name: '더 깊은 초록', hex: '#185530', role: '호버·초록 글자', text: true },
+  { name: '옅은 초록 물', hex: '#edf3ef', role: '지금 읽는 문장 바탕 (배경 전용)' },
   { name: '벽돌 빨강', hex: '#b4453c', role: '비추천·삭제·위험', text: true },
   { name: '금', hex: '#8d6814', role: 'Hot 1위 숫자', text: true },
   { name: '은', hex: '#6a6f76', role: 'Hot 2위 숫자', text: true },
@@ -89,7 +89,7 @@ const LIBRARY_COLORS: Swatch[] = [
 
 const RULES = [
   ['The One Green Rule', '색을 가진 것은 초록 하나뿐. 빨강은 경고, 금·은·동은 랭킹 전용'],
-  ['The Faded Paper Rule', '바탕이 미색이어야 흰 카드가 종이 두 장으로 보인다. 둘 중 하나만 바꾸면 무너짐'],
+  ['The Faded Paper Rule', '바탕이 off-white여야 흰 카드가 종이 두 장으로 보인다. 둘 중 하나만 바꾸면 무너짐'],
   ['The One Faded Grey Rule', '흐린 글자색은 한 단계뿐. 더 낮추려면 색이 아니라 크기·굵기로'],
   ['The Other Room Rule', '짙은 나무색은 도서관 한 화면의 것'],
   ['The Serif-Is-The-Story Rule', '명조는 사람이 쓴 문장과 작품 제목에만'],

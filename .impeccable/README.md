@@ -8,7 +8,7 @@
 
 | 규칙 | 왜 껐나 |
 |---|---|
-| `cream-palette` | 바랜 미색(`#f7f4ee`)이 이 서비스의 정체성이다. "흰 바탕을 쓰라"는 조언이 The Faded Paper Rule과 정면으로 어긋난다 |
+| `cream-palette` | off-white(`#f4f4f4`)이 이 서비스의 정체성이다. "흰 바탕을 쓰라"는 조언이 The Faded Paper Rule과 정면으로 어긋난다 |
 | `nested-cards` | 표지 카드가 **바깥 종이 + 안쪽 테두리** 두 겹인 것이 설계다. 종이 두 장이 포개진 모습을 내려고 그렇게 두었다 |
 | `repeating-stripes-gradient` | 종이 결 무늬다. 불투명도 1.8% — **눈에 보이면 실패한** 장식이라 일부러 아주 옅다 |
 
