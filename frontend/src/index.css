@@ -74,6 +74,10 @@
 }
 
 :root {
+  /* 윗머리 바랜 자국의 색 — 옛 종이의 노란 기운 */
+  --paper-wash: rgba(214, 183, 106, 0.14);
+  --paper-wash-edge: rgba(214, 183, 106, 0.09);
+
   --btn-paper: #e5e5e5;
   --btn-paper-hover: #d8d8d8;
   --btn-ink: #44403c;
@@ -268,6 +272,19 @@ body {
     transparent 1px,
     transparent 4px
   );
+}
+
+/* 윗머리에 남긴 바랜 자국 (PM 지시 2026-12-10) — 바탕은 중성 off-white로 가되, 옛 미색 종이의
+   노란 기운을 첫 화면 위쪽에만 얼룩처럼 남긴다. 세기는 --paper-wash 한 곳에서 조절한다.
+
+   body가 아니라 여기 거는 까닭: 종이 쪽들은 저마다 <main class="bg-paper">로 바탕을 한 번 더
+   칠하기 때문에 body에 걸면 그 위에 덮여 안 보인다. main에 걸면 도서관(어두운 방)은 bg-paper를
+   쓰지 않으므로 저절로 빠진다 — 그 방은 다른 방이어야 한다는 규칙과도 맞는다.
+   vh로 재므로 첫 화면 높이만큼만 퍼지고, 스크롤을 내리면 사라진다 */
+main.bg-paper {
+  background-image:
+    radial-gradient(130% 62vh at 50% 0, var(--paper-wash), transparent 72%),
+    radial-gradient(70% 46vh at 100% 0, var(--paper-wash-edge), transparent 74%);
 }
 
 /* 책 느낌 1: 화면 오른쪽 끝에 책장이 겹친 단면 (장식 — 클릭은 통과) */
