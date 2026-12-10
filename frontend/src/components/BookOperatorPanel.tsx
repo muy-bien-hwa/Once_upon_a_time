@@ -10,6 +10,10 @@ import ConfirmDialog from './ConfirmDialog.tsx'
 //
 // 운영 화면(/admin)의 책 칸은 **신고가 쌓인 책**만 보여 준다. 신고가 없는 책을 거두려면
 // 그 책을 펼쳐 놓고 거둘 수 있어야 해서 여기에도 길을 둔다 (회원에게는 없는 기능, PM만)
+//
+// 책 화면이 어두운 방으로 바뀌면서(PM 지시 2026-12-10) 이 칸만 **종이 색 판 위에** 올렸다 —
+// 안내 글·오류 글이 종이 화면 기준으로 잡힌 색이라 어두운 나무 위에서는 2.4:1까지 떨어진다
+// (도서관의 투표 칸을 종이 판 위에 둔 것과 같은 까닭)
 export default function BookOperatorPanel({ book }: { book: BookDetail }) {
   const { data: me } = useMe()
   const [asking, setAsking] = useState<'hide' | 'take_back' | null>(null)
@@ -33,7 +37,7 @@ export default function BookOperatorPanel({ book }: { book: BookDetail }) {
   if (!me?.is_operator) return null
 
   return (
-    <div className="mt-8 rounded-lg border border-dashed border-stone-300 p-4 text-center">
+    <div className="mt-8 rounded-lg border border-dashed border-stone-300 bg-paper p-4 text-center">
       <p className="text-xs text-stone-500">운영자에게만 보이는 칸</p>
       <div className="mt-2 flex flex-wrap justify-center gap-1.5">
         <button

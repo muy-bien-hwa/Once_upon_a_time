@@ -39,9 +39,26 @@ const TOGGLE = '#e7e5e4'
 const WASH = '#efebdf'
 const LIBRARY = '#2b1f18'
 const LIBRARY_INK = '#f1e6d4'
+// 천장 조명이 가장 세게 닿은 자리의 벽 (--library-lamp 0.26과 --library-glow 0.12가 겹친 값).
+// 얼룩과 같은 까닭으로 **재는 바탕 한 칸**이다 — 도서관의 글자가 실제로 이 위에 올라간다
+const LIT_WALL = '#755f45'
 
-// 책꽂이의 책 천 6색 (Bookcase.tsx의 CLOTHS와 같은 값)
+// 책꽂이의 책 천 6색과 제목 라벨 6색 (Bookcase.tsx의 CLOTHS·LABELS와 같은 값)
 const CLOTHS = ['#6b3f3a', '#3f5345', '#474368', '#634925', '#5a3a46', '#3f4d57']
+const LABELS = ['#4d2d2a', '#2d3c32', '#33304b', '#47351b', '#412a32', '#2d373f']
+// 책등에서 글자가 올라가는 자리가 가장 밝아지는 경우: 둥근 면의 흰빛 3% + 천 결의 흰빛 3%
+const brightest = (hex: string) => over('#ffffff', hex, 0.06)
+
+// 책등 머리띠·돋을띠 (Bookcase.tsx와 같은 값)
+const SHEET_ENDBAND = {
+  backgroundImage:
+    'repeating-linear-gradient(to right, rgba(255, 236, 203, 0.45) 0 2px, rgba(0, 0, 0, 0.3) 2px 4px)',
+}
+const SHEET_RIDGE = {
+  backgroundImage:
+    'linear-gradient(to bottom, rgba(255, 236, 203, 0.26), rgba(255, 255, 255, 0.05) 45%, rgba(0, 0, 0, 0.34))',
+  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.4)',
+}
 
 // 재는 바탕 한 칸
 type On = { hex: string; label: string }
@@ -86,10 +103,11 @@ const ACCENTS: Swatch[] = [
 const LIBRARY_COLORS: Swatch[] = [
   { name: '어두운 방', hex: LIBRARY, role: '도서관 바탕 (배경 전용)' },
   { name: '벽', hex: '#3a2a20', role: '오른쪽 문·틀 (배경 전용)' },
-  { name: '도서관 먹', hex: '#f1e6d4', role: '어두운 나무 위 본문', text: true },
-  { name: '도서관 흐린 먹', hex: '#c3ad92', role: '어두운 방 위 보조. 책등에는 못 씀', text: true },
-  { name: '널빤지', hex: '#6d4a32', role: '책꽂이 면 (배경 전용)' },
-  { name: '널빤지 윗면', hex: '#8d6344', role: '널빤지 위쪽 밝은 선 (배경 전용)' },
+  { name: '뒤판', hex: '#1d140f', role: '책꽂이 속 (배경 전용)' },
+  { name: '도서관 먹', hex: '#f1e6d4', role: '어두운 방의 글자 — 여기서는 이 한 가지뿐', text: true },
+  { name: '널빤지 윗면', hex: '#a37a54', role: '조명을 정면으로 받는 면 (배경 전용)' },
+  { name: '널빤지', hex: '#6d4a32', role: '책꽂이 앞면 (배경 전용)' },
+  { name: '널빤지 위쪽 선', hex: '#8d6344', role: '윗면과 앞면 사이 (배경 전용)' },
   { name: '널빤지 아랫면', hex: '#432d1f', role: '널빤지 아래 그늘 (배경 전용)' },
 ]
 
@@ -135,7 +153,10 @@ export default function DesignSheetPage() {
           <SwatchRow
             label="도서관 (이 화면에서만)"
             items={LIBRARY_COLORS}
-            on={[{ hex: LIBRARY, label: '어두운 방' }]}
+            on={[
+              { hex: LIBRARY, label: '어두운 방' },
+              { hex: LIT_WALL, label: '빛 아래' },
+            ]}
           />
           <Spines />
         </Section>
@@ -243,24 +264,39 @@ export default function DesignSheetPage() {
               </div>
             </div>
 
-            {/* 책등 — 도서관에서만. 어두운 방을 작게 재현 */}
+            {/* 책등 — 도서관에서만. 어두운 방을 작게 재현 (머리띠·돋을띠·제목 라벨) */}
             <div className="flex items-end justify-center rounded-lg bg-library p-3 ring-1 ring-shelf-dark">
               <div
-                className="flex h-[11.5rem] w-[3.2rem] flex-col items-center justify-between rounded-t-[3px] py-3 text-library-ink/90 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.45)]"
+                className="flex h-[13rem] w-[3.2rem] flex-col items-stretch gap-px overflow-hidden rounded-t-[3px] rounded-b-[2px] text-library-ink shadow-[2px_0_5px_-1px_rgba(0,0,0,0.5)]"
                 style={{
                   backgroundColor: '#3f5345',
-                  backgroundImage:
+                  backgroundImage: [
+                    'linear-gradient(to bottom, rgba(255,236,203,0.16), rgba(255,236,203,0) 16%)',
                     'linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3))',
+                    'repeating-linear-gradient(to right, rgba(0,0,0,0.055) 0 1px, rgba(255,255,255,0.03) 1px 3px)',
+                  ].join(','),
                 }}
               >
-                <span aria-hidden className="h-px w-3/5 bg-white/30" />
-                <span className="my-1 min-h-0 flex-1 truncate font-serif text-[13.5px] font-medium [writing-mode:vertical-rl]">
-                  펴내기 한 바퀴
+                <span aria-hidden className="h-[3px] shrink-0" style={SHEET_ENDBAND} />
+                <span aria-hidden className="h-[5px] shrink-0" style={SHEET_RIDGE} />
+                <span
+                  className="mx-[3px] flex min-h-0 flex-1 items-center justify-center rounded-[2px] px-[2px] py-px"
+                  style={{
+                    backgroundColor: '#2d3c32',
+                    boxShadow: 'inset 0 0 0 1px rgba(255, 236, 203, 0.28)',
+                  }}
+                >
+                  <span className="max-h-full truncate font-serif text-[13.5px] font-medium [text-orientation:upright] [writing-mode:vertical-rl]">
+                    펴내기 한 바퀴
+                  </span>
                 </span>
-                <span aria-hidden className="h-px w-3/5 bg-white/20" />
-                <span className="mt-1 text-[11px] text-library-ink/75 [writing-mode:vertical-rl]">
-                  개발자 외 1명
+                <span aria-hidden className="h-[5px] shrink-0" style={SHEET_RIDGE} />
+                <span className="flex max-h-[6.5rem] justify-center overflow-hidden">
+                  <span className="max-h-full truncate text-[11px] [text-orientation:upright] [writing-mode:vertical-rl]">
+                    개발자 외 1명
+                  </span>
                 </span>
+                <span aria-hidden className="h-[3px] shrink-0" style={SHEET_ENDBAND} />
               </div>
             </div>
           </div>
@@ -362,38 +398,50 @@ function SwatchRow({
   )
 }
 
-// 책등 — 가장 까다로운 자리. 바탕이 책마다 다른 천 색이고 글자는 반투명이라,
-// 토큰 값만 보면 통과처럼 보이지만 실제로 포개진 색으로 재야 맞다
+// 책등 — 가장 까다로운 자리. 바탕이 책마다 다른 천 색인 데다 둥근 면·천 결의 흰빛이 얹히므로,
+// 토큰 값만 보면 통과처럼 보인다. **가장 밝아지는 자리**에서 재야 맞다
+//
+// 전에는 제목을 도서관 먹 90%, 작가를 75%로 흐리게 썼는데 그 흰빛까지 포개면 4.3:1까지 내려갔다
+// (2026-12-10). 지금은 제목을 어두운 라벨 위에 올리고 **둘 다 먹 한 가지**로 쓴다 — 덜 중요하다는
+// 말은 크기로 한다 (The Dim-By-Size Rule)
 function Spines() {
   return (
     <div className="mb-6">
       <p className="mb-2 text-[13px] font-medium text-stone-600">
-        책등 (천 6색 × 반투명 글자. 포개진 실제 색으로 잼)
+        책등 (천 6색 + 제목 라벨. 흰빛까지 포갠 가장 밝은 자리에서 잼)
       </p>
       <ul className="overflow-hidden rounded-lg bg-white shadow-paper ring-1 ring-stone-200/60">
-        {CLOTHS.map((cloth) => (
+        {CLOTHS.map((cloth, at) => (
           <li
             key={cloth}
             className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-stone-100 px-4 py-3 first:border-0"
           >
             <span
-              className="flex h-14 w-24 shrink-0 flex-col items-center justify-center gap-0.5 rounded-t-[3px]"
+              className="flex h-14 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-t-[3px] px-2"
               style={{
                 backgroundColor: cloth,
                 backgroundImage:
                   'linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3))',
               }}
             >
-              <span className="font-serif text-[13.5px] font-medium text-library-ink/90">제목</span>
-              <span className="text-[11px] text-library-ink/75">작가 2명</span>
+              <span
+                className="rounded-[2px] px-2 font-serif text-[13.5px] font-medium text-library-ink"
+                style={{
+                  backgroundColor: LABELS[at],
+                  boxShadow: 'inset 0 0 0 1px rgba(255, 236, 203, 0.28)',
+                }}
+              >
+                제목
+              </span>
+              <span className="text-[11px] text-library-ink">작가 2명</span>
             </span>
             <code className="w-20 shrink-0 text-[12px] text-stone-500 tabular-nums">{cloth}</code>
             <span className="min-w-0 flex-1 text-[13px] text-stone-600">
-              제목 = 도서관 먹 90% · 작가 = 도서관 먹 75%
+              제목 = 먹 / 라벨 <code className="tabular-nums">{LABELS[at]}</code> · 작가 = 먹 / 천
             </span>
             <span className="flex shrink-0 gap-1.5">
-              <Ratio value={contrast(over(LIBRARY_INK, cloth, 0.9), cloth)} on="제목" />
-              <Ratio value={contrast(over(LIBRARY_INK, cloth, 0.75), cloth)} on="작가" />
+              <Ratio value={contrast(LIBRARY_INK, brightest(LABELS[at]))} on="제목" />
+              <Ratio value={contrast(LIBRARY_INK, brightest(cloth))} on="작가" />
             </span>
           </li>
         ))}

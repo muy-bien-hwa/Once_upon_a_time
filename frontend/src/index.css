@@ -43,15 +43,22 @@
   --color-paper: #f4f4f4;
 
   /* 도서관 — 종이 색 화면에서 **문을 열고 들어가는** 곳이라 색을 아주 다르게 둠 (PM 지시 2026-12-07)
-     나무와 어두운 방: 바탕 두 겹(벽·뒤판) + 널빤지 세 단계(위·면·아래)로 두께를 냄 */
+     나무와 어두운 방: 바탕 두 겹(벽·뒤판) + 널빤지 네 단계(윗면·위·면·아래)로 두께를 냄 */
   --color-library: #2b1f18;
   --color-library-wall: #3a2a20;
+  /* 책꽂이 뒤판 — 벽보다 한 단계 더 어둡다 (속이 패여 보이게) */
+  --color-library-back: #1d140f;
   --color-shelf: #6d4a32;
+  /* 널빤지 윗면 — 위에서 내려오는 빛을 정면으로 받는 유일한 면 (PM 지시 2026-12-10) */
+  --color-shelf-top: #a37a54;
   --color-shelf-light: #8d6344;
   --color-shelf-dark: #432d1f;
-  /* 어두운 나무 위에서 읽히는 글자색 (종이 색 화면의 stone-800·stone-500에 해당) */
+  /* 어두운 나무 위에서 읽히는 글자색.
+     흐린 먹(#c3ad92)은 조명을 넣으면서 뺐다 (PM 지시 2026-12-10): 빛이 닿은 벽(#6a5c4d) 위에서
+     3.4:1까지 떨어져 어디에 놓이느냐에 따라 기준을 넘었다 말았다 한다. 종이 화면이 흐린 회색을
+     한 단계로 모은 것과 같은 길 — 어두운 방의 글자색도 **한 가지**이고, 덜 중요하다는 말은
+     크기·굵기로 한다 (The Dim-By-Size Rule) */
   --color-library-ink: #f1e6d4;
-  --color-library-dim: #c3ad92;
 
   /* 종이처럼 아래로만 떨어지는 얕은 그림자 */
   --shadow-paper:
@@ -77,6 +84,13 @@
   /* 윗머리 바랜 자국의 색 — 옛 종이의 노란 기운 */
   --paper-wash: rgba(214, 183, 106, 0.1);
   --paper-wash-edge: rgba(214, 183, 106, 0.06);
+
+  /* 도서관 조명 (PM 지시 2026-12-10) — 천장에서 아래로 내려오는 빛 한 줄기.
+     세기는 여기 세 값으로만 조절한다. 지금 값에서 빛이 가장 센 자리의 벽은 #755f45,
+     그 위의 도서관 먹(#f1e6d4)이 4.9:1 — 글자가 올라갈 수 있는 한계가 이 값을 정했다 */
+  --library-lamp: rgba(255, 214, 154, 0.26);
+  --library-glow: rgba(255, 214, 154, 0.12);
+  --library-floor: rgba(0, 0, 0, 0.5);
 
   --btn-paper: #e5e5e5;
   --btn-paper-hover: #d8d8d8;
@@ -287,6 +301,34 @@ main.bg-paper {
     radial-gradient(70% 46vh at 100% 0, var(--paper-wash-edge), transparent 74%);
 }
 
+/* ── 도서관의 조명 (PM 지시 2026-12-10) ──
+   천장에서 아래로 빛이 내려온다. 두 겹이다:
+   - 벽 바탕에 깐 것 = 둘레로 번지는 빛(위)과 빛이 닿지 않는 아래쪽(어두워짐)
+   - ::before = 빛줄기 자체. 위가 좁고 아래로 퍼지는 사다리꼴을 흐리게 번지게 해서 만든다
+   두 겹이 가장 많이 겹치는 자리의 불투명도는 1-(1-0.26)(1-0.12) = 0.35 → 벽이 #755f45까지
+   밝아진다. 글자(도서관 먹)가 거기서도 4.9:1이라 이 선에서 멈췄다 */
+main.bg-library {
+  position: relative;
+  /* 빛줄기의 번짐이 화면 밖으로 새지 않게. clip은 스크롤 칸을 만들지 않아 고정 요소에 영향이 없다 */
+  overflow: clip;
+  background-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 26vh, var(--library-floor) 105vh),
+    radial-gradient(150% 74vh at 50% -6vh, var(--library-glow), transparent 68%);
+}
+
+main.bg-library::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 78vh;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--library-lamp), transparent 88%);
+  /* 위가 좁고(34~66%) 아래로 벌어지는 빛줄기. 자른 모서리가 그대로 보이면 빛이 아니라
+     "회색 삼각형"이 되므로 크게 번지게 한다 */
+  clip-path: polygon(34% 0, 66% 0, 114% 100%, -14% 100%);
+  filter: blur(80px);
+}
+
 /* 책 느낌 1: 화면 오른쪽 끝에 책장이 겹친 단면 (장식 — 클릭은 통과) */
 body::after {
   content: '';
@@ -335,6 +377,69 @@ body::after {
       transparent 100%
     );
   }
+}
+
+/* 책 느낌 3: 도서관에서 펴 든 책 한 권 (PM 지시 2026-12-10)
+   흰 종이 한 장이 아니라 **묶인 쪽 더미**로 보이게 한다 — 왼쪽은 제본된 접힌 자국, 오른쪽은
+   쪽 단면(화면 끝의 책장 단면과 같은 무늬), 아래·오른쪽으로 네 장이 조금씩 비어져 나와 있다.
+   종이 색은 늘 쓰던 흰 종이 그대로다. 위에서 내려오는 조명은 두 가지로만 적었다 —
+   윗머리의 따뜻한 얼룩(--paper-wash)과 **아래로 갈수록 지는 그늘**. 그늘은 바탕을 어둡게
+   하므로 글자 대비는 오히려 올라간다 → 이 위에서 새로 잴 것이 없다 */
+.book-leaf {
+  position: relative;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(120% 30rem at 50% 0, var(--paper-wash), transparent 68%),
+    linear-gradient(to bottom, rgba(68, 64, 60, 0) 30%, rgba(68, 64, 60, 0.07) 100%);
+  /* 제본된 쪽(왼쪽)은 각지고, 손으로 넘기는 쪽(오른쪽)만 둥글다 */
+  border-radius: 2px 10px 10px 2px;
+  box-shadow:
+    2px 3px 0 0 #faf8f3,
+    3px 6px 0 0 #efece2,
+    5px 9px 0 0 #e1ddd1,
+    6px 12px 0 0 #d3cec0,
+    0 24px 40px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* 왼쪽 = 제본된 안쪽 — 쪽이 등으로 말려 들어가며 그늘이 진다 */
+.book-leaf::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22px;
+  pointer-events: none;
+  border-radius: 2px 0 0 2px;
+  background:
+    linear-gradient(
+      to right,
+      rgba(68, 64, 60, 0.3),
+      rgba(68, 64, 60, 0.08) 10px,
+      rgba(68, 64, 60, 0) 22px
+    ),
+    linear-gradient(to right, rgba(120, 113, 108, 0.55) 0 1px, transparent 1px);
+}
+
+/* 오른쪽 = 쪽 단면 (화면 끝의 책장 단면과 같은 무늬) */
+.book-leaf::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 0;
+  bottom: 5px;
+  width: 9px;
+  pointer-events: none;
+  border-radius: 0 10px 10px 0;
+  background:
+    linear-gradient(to left, rgba(68, 64, 60, 0.12), rgba(68, 64, 60, 0) 9px),
+    repeating-linear-gradient(
+      to left,
+      #ffffff 0px,
+      #ffffff 2px,
+      rgba(120, 113, 108, 0.3) 2px,
+      rgba(120, 113, 108, 0.3) 3px
+    );
 }
 
 /* 키보드로 이동할 때 지금 위치가 보이도록 */
@@ -430,13 +535,21 @@ body::after {
   }
 }
 
-/* 고대비 설정에서는 장식(책장·종이 결) 제거 */
+/* 고대비 설정에서는 장식(책장·종이 결·얼룩·조명) 제거 — 바탕을 한 가지 색으로 되돌린다 */
 @media (prefers-contrast: more) {
   body {
     background-image: none;
   }
 
-  body::after {
+  body::after,
+  main.bg-library::before,
+  .book-leaf::after {
     display: none;
+  }
+
+  main.bg-paper,
+  main.bg-library,
+  .book-leaf {
+    background-image: none;
   }
 }

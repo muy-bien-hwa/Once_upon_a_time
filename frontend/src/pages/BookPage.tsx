@@ -11,6 +11,11 @@ import { formatDate } from '../lib/time.ts'
 // 책 한 권 읽기 (D-107) — /library/books/{id}
 // 읽기 화면의 책(StoryPages)과 같은 결로 그리되, 여기서는 읽는 것이 전부이므로
 // 쪽 넘김·선택지·버튼을 두지 않고 한 단으로 길게 흘려보냄 (가구는 가볍게)
+//
+// 이 화면도 도서관 안이다 (PM 지시 2026-12-10): 책꽂이에서 책을 뽑아 든 자리이므로 바탕이
+// 종이 색에서 **어두운 방**으로 바뀌었고, 조명도 책꽂이 화면과 같은 것이 내려온다.
+// 이야기가 적힌 칸은 흰 종이 한 장이 아니라 **펴 든 책**으로 그린다 (index.css의 .book-leaf) —
+// 종이 색·글자 대비는 그대로라 여기서 새로 잴 것은 없다
 export default function BookPage() {
   const { bookId } = useParams()
   const id = Number(bookId)
@@ -24,13 +29,13 @@ export default function BookPage() {
   const book = bookQuery.data
 
   return (
-    <main className="min-h-screen bg-paper px-4 pt-4 pb-20 sm:px-6">
-      <div className="mx-auto max-w-3xl">
+    <main className="min-h-screen bg-library px-4 pt-4 pb-20 sm:px-6">
+      <div className="relative z-10 mx-auto max-w-3xl">
         <div className="flex items-center justify-between gap-3">
           <Link to="/library" className="btn btn-nav">
             도서관
           </Link>
-          <AccountBar />
+          <AccountBar onDark />
         </div>
 
         {!validId ? (
@@ -51,7 +56,7 @@ export default function BookPage() {
           </div>
         ) : book === undefined ? (
           <div
-            className="mt-6 h-96 animate-pulse rounded-lg bg-stone-200/70"
+            className="mt-6 h-96 animate-pulse rounded-lg bg-library-back/70"
             aria-label="불러오는 중"
           />
         ) : (
@@ -67,11 +72,11 @@ function Opened({ book }: { book: BookDetail }) {
     <>
       {/* 표지 — 제목과 이 책이 어떻게 만들어졌는지 한 줄 */}
       <header className="pt-8 pb-6 text-center">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
+        <h1 className="font-serif text-3xl font-semibold tracking-tight text-library-ink sm:text-4xl">
           {book.story.title}
         </h1>
-        <span aria-hidden className="mx-auto my-4 block h-px w-10 bg-hairline" />
-        <p className="text-sm text-stone-500 tabular-nums">
+        <span aria-hidden className="mx-auto my-4 block h-px w-10 bg-shelf-light" />
+        <p className="text-[13px] text-library-ink tabular-nums">
           작가 {book.author_count}명
           <span aria-hidden className="mx-1.5">
             ·
@@ -83,14 +88,14 @@ function Opened({ book }: { book: BookDetail }) {
           <time dateTime={book.published_at}>{formatDate(book.published_at)} 펴냄</time>
         </p>
         {book.deleted_count > 0 && (
-          <p className="mt-1.5 text-[13px] text-stone-500 tabular-nums">
+          <p className="mt-1.5 text-[13px] text-library-ink tabular-nums">
             지워져 빈 자리로 남은 문장이 {book.deleted_count}개 있어요.
           </p>
         )}
       </header>
 
       {/* 본문 — 한 문장이 한 줄, 작가 이름은 여백에 작게 (읽기 화면의 책과 같은 규칙) */}
-      <article className="rounded-lg bg-white px-6 py-8 shadow-paper ring-1 ring-stone-200/60 sm:px-10 sm:py-12">
+      <article className="book-leaf min-h-[22rem] px-7 py-8 sm:px-14 sm:py-12">
         <ol className="space-y-5">
           {book.items.map((sentence) => (
             <li key={sentence.id} className="sm:flex sm:items-baseline sm:gap-4">

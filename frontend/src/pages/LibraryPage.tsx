@@ -14,7 +14,12 @@ import { useSlideAway, useSlideIn } from '../lib/useSlideAway.ts'
 // (다른 목록 화면이 정렬을 주소에 담는 것과 같은 방식)
 //
 // 이 화면만 어두운 나무색이다 (PM 지시 2026-12-07): 목록에서 오른쪽 문으로 **걸어 들어오는** 곳이라
-// 종이 색 화면과 한눈에 달라야 한다 → 글자색은 library-ink·library-dim (index.css)
+// 종이 색 화면과 한눈에 달라야 한다 → 글자색은 library-ink 한 가지 (index.css)
+//
+// 조명 (PM 지시 2026-12-10): 천장에서 빛이 한 줄기 내려온다 (index.css의 main.bg-library).
+// 빛줄기는 main의 ::before라 **글 밑에 깔리려면** 안쪽 칸이 위층(relative z-10)에 있어야 한다.
+// 빛이 닿은 벽은 밝아지므로 흐린 먹(옛 library-dim)은 거기서 3.4:1까지 떨어졌다 → 글자색을
+// 한 가지로 모으고 덜 중요한 줄은 **크기로** 낮췄다 (DESIGN.md의 The Dim-By-Size Rule)
 type LibraryTab = 'books' | 'votes'
 
 const TABS: { value: LibraryTab; label: string }[] = [
@@ -66,7 +71,7 @@ export default function LibraryPage() {
     <main
       className={`min-h-screen bg-library px-4 pt-4 pb-20 sm:px-6 ${slideIn} ${awayClass}`}
     >
-      <div className="mx-auto max-w-6xl">
+      <div className="relative z-10 mx-auto max-w-6xl">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -83,7 +88,7 @@ export default function LibraryPage() {
           <h1 className="font-serif text-3xl font-semibold tracking-tight text-library-ink sm:text-4xl">
             도서관
           </h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-library-dim">완결된 이야기들.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-library-ink">완결된 이야기들.</p>
         </header>
 
         <div className="flex flex-wrap justify-center gap-1.5">
@@ -99,7 +104,7 @@ export default function LibraryPage() {
         </div>
 
         <section className="mt-6">
-          <p className="mb-3 text-sm text-library-dim tabular-nums">
+          <p className="mb-3 text-[13px] text-library-ink tabular-nums">
             {query.data ? (tab === 'books' ? `책 ${total}권` : `열린 투표 ${total}건`) : ''}
           </p>
 
@@ -119,7 +124,7 @@ export default function LibraryPage() {
                 dim={booksQuery.isPlaceholderData}
               />
               {(booksQuery.data === undefined || booksQuery.data.items.length === 0) && (
-                <p className="mt-4 text-center text-sm text-library-dim">
+                <p className="mt-4 text-center text-sm text-library-ink">
                   {total === 0 ? (
                     '아직 책꽂이에 꽂힌 책이 없어요.'
                   ) : (
@@ -187,6 +192,6 @@ export default function LibraryPage() {
 
 function Skeleton() {
   return (
-    <div className="h-64 animate-pulse rounded-sm bg-shelf/40" aria-label="불러오는 중" />
+    <div className="h-64 animate-pulse rounded-sm bg-library-back/70" aria-label="불러오는 중" />
   )
 }
