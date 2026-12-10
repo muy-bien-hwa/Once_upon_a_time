@@ -34,6 +34,9 @@ function over(front: string, back: string, alpha: number): string {
 const PAPER = '#f4f4f4'
 const CARD = '#ffffff'
 const TOGGLE = '#e7e5e4'
+// 윗머리 얼룩이 가장 진한 자리 (바탕 + --paper-wash 0.10 + --paper-wash-edge 0.06이 겹치는 오른쪽 위).
+// 이 체계는 **글자가 실제로 올라가는 바탕**에서 재므로, 얼룩도 재는 바탕 한 칸이다
+const WASH = '#efebdf'
 const LIBRARY = '#2b1f18'
 const LIBRARY_INK = '#f1e6d4'
 
@@ -46,10 +49,12 @@ const ON_PAPER: On[] = [
   { hex: PAPER, label: '종이' },
   { hex: CARD, label: '흰 카드' },
   { hex: TOGGLE, label: '토글 바탕' },
+  { hex: WASH, label: '얼룩 위' },
 ]
 
 // text: true = **글자로 쓰는 색**. 배경으로만 쓰는 색에 대비를 적으면 거짓말이 된다
-type Swatch = { name: string; hex: string; role: string; text?: boolean }
+// onlyOn: 이 색이 **그 바탕에만** 올라가는 경우. 안 올라가는 바탕에 대비를 적으면 거짓 경고가 된다
+type Swatch = { name: string; hex: string; role: string; text?: boolean; onlyOn?: string[] }
 
 const SURFACES: Swatch[] = [
   { name: 'off-white 종이', hex: PAPER, role: '모든 화면의 바탕' },
@@ -72,9 +77,10 @@ const ACCENTS: Swatch[] = [
   { name: '더 깊은 초록', hex: '#185530', role: '호버·초록 글자', text: true },
   { name: '옅은 초록 물', hex: '#edf3ef', role: '지금 읽는 문장 바탕 (배경 전용)' },
   { name: '벽돌 빨강', hex: '#b4453c', role: '비추천·삭제·위험', text: true },
-  { name: '금', hex: '#8d6814', role: 'Hot 1위 숫자', text: true },
-  { name: '은', hex: '#6a6f76', role: 'Hot 2위 숫자', text: true },
-  { name: '동', hex: '#96643a', role: 'Hot 3위 숫자', text: true },
+  // 등수는 흰 카드(뜨거운 게시판·작가 목록) 안에서만 나온다 → 흰 카드에서만 잰다
+  { name: '금', hex: '#8d6814', role: 'Hot 1위 숫자 (흰 카드 안)', text: true, onlyOn: [CARD] },
+  { name: '은', hex: '#6a6f76', role: 'Hot 2위 숫자 (흰 카드 안)', text: true, onlyOn: [CARD] },
+  { name: '동', hex: '#96643a', role: 'Hot 3위 숫자 (흰 카드 안)', text: true, onlyOn: [CARD] },
 ]
 
 const LIBRARY_COLORS: Swatch[] = [
@@ -125,7 +131,7 @@ export default function DesignSheetPage() {
         >
           <SwatchRow label="바탕과 선" items={SURFACES} />
           <SwatchRow label="글자" items={INKS} on={ON_PAPER} />
-          <SwatchRow label="포인트" items={ACCENTS} on={ON_PAPER.slice(0, 2)} />
+          <SwatchRow label="포인트" items={ACCENTS} on={ON_PAPER.filter((o) => o.hex !== TOGGLE)} />
           <SwatchRow
             label="도서관 (이 화면에서만)"
             items={LIBRARY_COLORS}
@@ -342,7 +348,9 @@ function SwatchRow({
             <span className="min-w-0 flex-1 text-[13px] text-stone-600">{item.role}</span>
             {on && item.text && (
               <span className="flex shrink-0 flex-wrap gap-1.5">
-                {on.map((back) => (
+                {on
+                  .filter((back) => !item.onlyOn || item.onlyOn.includes(back.hex))
+                  .map((back) => (
                   <Ratio key={back.hex} value={contrast(item.hex, back.hex)} on={back.label} />
                 ))}
               </span>

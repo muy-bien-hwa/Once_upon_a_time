@@ -75,8 +75,8 @@
 
 :root {
   /* 윗머리 바랜 자국의 색 — 옛 종이의 노란 기운 */
-  --paper-wash: rgba(214, 183, 106, 0.14);
-  --paper-wash-edge: rgba(214, 183, 106, 0.09);
+  --paper-wash: rgba(214, 183, 106, 0.1);
+  --paper-wash-edge: rgba(214, 183, 106, 0.06);
 
   --btn-paper: #e5e5e5;
   --btn-paper-hover: #d8d8d8;
