@@ -51,7 +51,7 @@ export default function BookOperatorPanel({ book }: { book: BookDetail }) {
           거두기
         </button>
       </div>
-      {act.isError && <p className="mt-2 text-sm text-red-500">{act.error.message}</p>}
+      {act.isError && <p className="mt-2 text-sm text-down-600">{act.error.message}</p>}
 
       <ConfirmDialog
         open={asking !== null}

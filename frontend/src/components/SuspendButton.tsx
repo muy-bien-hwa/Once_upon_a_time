@@ -93,7 +93,7 @@ export default function SuspendButton({
         <p className="mt-1 text-xs text-stone-500">
           막히는 것은 <b>새로 쓰거나 누르는 일</b>입니다. 읽기·내 글 지우기·탈퇴는 그대로예요.
         </p>
-        {suspend.isError && <p className="mt-2 text-sm text-red-500">{suspend.error.message}</p>}
+        {suspend.isError && <p className="mt-2 text-sm text-down-600">{suspend.error.message}</p>}
       </ConfirmDialog>
     </>
   )
