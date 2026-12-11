@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { Book } from '../api/books.ts'
+import { bookSkin } from '../lib/bookSkin.ts'
 
 // 도서관의 책꽂이 (PM 지시 2026-12-07) — 책은 표지 카드가 아니라 **책등**으로 꽂혀 있음
 // 책등에 적는 것: 제목 + 저자(이야기를 시작한 작가 외 n명). 나머지(문장 수·빈자리·펴낸 날)는
@@ -8,20 +9,17 @@ import type { Book } from '../api/books.ts'
 // 두께 (PM 지시 2026-12-10): 돌려 세우지 않고 **정면을 본 채로** 입체가 되게 한다.
 // 그래서 원근(transform)은 한 군데도 쓰지 않고, 깊이는 전부 **빛과 그림자**가 만든다 —
 // 빛은 화면 조명과 같은 방향(위 → 아래)이므로 윗면은 밝고, 그림자는 아래로 떨어진다
+//
+// 책 자체는 **평면 그림체** (PM 레퍼런스 2026-12-11): 꽉 찬 색 한 장 + 그 색을 어둡게 한 색
+// 한 장으로만 그리고, 결·둥근 면·번지는 그림자를 쓰지 않는다. 책꽂이(틀·널빤지·뒤판)는
+// 그대로 빛을 받는다 — 레퍼런스가 말하는 것은 **책**이지 가구가 아니기 때문
 
 // 한 칸 높이(책 + 널빤지). 널빤지는 이 높이마다 바탕 그림으로 한 줄씩 깔림
 // → 책이 몇 권이든, 마지막 줄이 덜 찼어도 널빤지가 칸 끝까지 이어진다 (줄마다 세지 않아도 됨)
-const ROW = 16
+// 16 → 17: 띠와 라벨이 들어가면서 제목이 일찍 잘려 책을 한 단계 키웠다 (PM 지적 2026-12-11)
+const ROW = 17
 // 널빤지 두께
 const PLANK = 0.85
-
-// 책등 천 색 — 번호로 골라 늘 같은 색이 나옴 (화면을 다시 그려도 책이 색을 바꾸지 않게)
-const CLOTHS = ['#6b3f3a', '#3f5345', '#474368', '#634925', '#5a3a46', '#3f4d57']
-// 제목이 앉는 가죽 라벨 — 같은 천을 28% 어둡게 한 색.
-// 제목·작가를 **도서관 먹 한 가지**로 쓰기 위해 라벨을 어둡게 깔았다 (D-106의 불투명도 90%·75%는
-// 둥근 면·천 결의 흰빛이 겹치면 4.3:1까지 떨어졌다 — The Dim-By-Size Rule대로 색이 아니라 크기로 가름)
-// 글자가 올라가는 자리에서 가장 밝아질 때 기준: 제목 7.9~8.9:1 · 작가 5.7~6.7:1
-const LABELS = ['#4d2d2a', '#2d3c32', '#33304b', '#47351b', '#412a32', '#2d373f']
 
 export default function Bookcase({ books, dim }: { books: Book[]; dim: boolean }) {
   return (
@@ -103,73 +101,56 @@ const shelfPlanks = {
   backgroundRepeat: 'repeat-y',
 }
 
-// 머리띠·꼬리띠 — 책등 위아래 끝의 줄무늬 천
-const endband = {
-  backgroundImage:
-    'repeating-linear-gradient(to right, rgba(255, 236, 203, 0.45) 0 2px, rgba(0, 0, 0, 0.3) 2px 4px)',
-}
-
-// 돋을띠 — 가로로 솟은 이음매. 윗선은 빛을 받고 아랫선은 그늘 (조명 방향과 같음)
-const ridge = {
-  backgroundImage:
-    'linear-gradient(to bottom, rgba(255, 236, 203, 0.26), rgba(255, 255, 255, 0.05) 45%, rgba(0, 0, 0, 0.34))',
-  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.4)',
-}
+// 책등 위아래의 띠 두 줄 (레퍼런스의 금박 줄 자리). 색은 표지를 어둡게 한 색 하나뿐 —
+// 2px 줄 · 2px 빈칸 · 2px 줄
+const bands = (deep: string) => ({
+  backgroundImage: `repeating-linear-gradient(to bottom, ${deep} 0 2px, transparent 2px 4px)`,
+})
 
 function Spine({ book }: { book: Book }) {
   const others = book.author_count - 1
-  const author = others > 0 ? `${book.creator_nickname} 외 ${others}명` : book.creator_nickname
+  // "외 n명"은 붙임표( )로 묶어 둔다 — 줄이 넘어갈 때 "외"와 "3명"이 따로 떨어지지 않게
+  const author = others > 0 ? `${book.creator_nickname} 외 ${others}명` : book.creator_nickname
   // 문장이 많은 책은 두껍게 — 책꽂이에서 두께가 그대로 분량이 됨
   const width = Math.min(4.6, 2.6 + book.sentence_count * 0.07)
   // 책마다 키가 조금씩 다른 것이 실제 책꽂이와 닮음 (번호로 정해 늘 같은 키)
-  const height = 12.6 + (book.id % 5) * 0.55
-  const cloth = CLOTHS[book.id % CLOTHS.length]
-  const label = LABELS[book.id % LABELS.length]
+  const height = 13.6 + (book.id % 5) * 0.55
+  const { cover, deep } = bookSkin(book.id)
 
   return (
     <Link
       to={`/library/books/${book.id}`}
       // 생쥐를 올리면 책이 조금 뽑혀 나옴
-      className="flex shrink-0 flex-col items-stretch gap-px overflow-hidden rounded-t-[3px] rounded-b-[2px] text-library-ink shadow-[2px_0_5px_-1px_rgba(0,0,0,0.5)] transition duration-150 hover:-translate-y-2 hover:shadow-[3px_0_12px_-2px_rgba(0,0,0,0.65)]"
+      // 글자는 밝은 표지 위 — 어두운 방이지만 **밝은 바탕**이라 종이 먹을 쓴다 (4.9~8.2:1)
+      className="flex shrink-0 flex-col items-stretch gap-[6px] overflow-hidden rounded-t-[4px] px-[3px] py-[7px] text-stone-900 transition-transform duration-150 hover:-translate-y-2"
       style={{
         width: `${width}rem`,
         height: `${height}rem`,
-        backgroundColor: cloth,
-        backgroundImage: [
-          // 책등 머리에 닿는 조명 (위에서 내려오는 빛)
-          'linear-gradient(to bottom, rgba(255,236,203,0.16), rgba(255,236,203,0) 16%)',
-          // 왼쪽은 밝고 오른쪽으로 어두워짐 = 책등의 둥근 면
-          'linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3))',
-          // 천 결
-          'repeating-linear-gradient(to right, rgba(0,0,0,0.055) 0 1px, rgba(255,255,255,0.03) 1px 3px)',
-        ].join(','),
+        backgroundColor: cover,
+        // 옆 책과 맞닿는 자리를 가르는 선 한 줄 (번지지 않는 평면 선)
+        boxShadow: `1px 0 0 0 ${deep}`,
       }}
       title={`${book.story.title} — 작가 ${book.author_count}명 · ${book.sentence_count}문장${
         book.deleted_count > 0 ? ` · 빈 자리 ${book.deleted_count}개` : ''
       }`}
     >
-      <span aria-hidden className="h-[3px] shrink-0" style={endband} />
-      <span aria-hidden className="h-[5px] shrink-0" style={ridge} />
-      {/* 제목이 앉는 가죽 라벨 — 금박 한 줄로 테를 두름 */}
-      <span
-        className="mx-[3px] flex min-h-0 flex-1 items-center justify-center rounded-[2px] px-[2px] py-px"
-        style={{
-          backgroundColor: label,
-          boxShadow: 'inset 0 0 0 1px rgba(255, 236, 203, 0.28)',
-        }}
-      >
+      <span aria-hidden className="h-[6px] shrink-0" style={bands(deep)} />
+      {/* 제목이 한 줄에 안 들어가면 **왼쪽으로 한 줄 더** 흘러간다 (PM 지적 2026-12-11).
+          세로쓰기는 오른쪽에서 왼쪽으로 쌓이므로, 넘치는 쪽은 늘 뒷부분이다 →
+          max-w-full로 책 너비에 가둬 두면 짧은 제목은 가운데, 긴 제목은 두 줄로 읽힌다 */}
+      <span className="flex min-h-0 flex-1 items-center justify-center">
         {/* 세로쓰기에서 숫자·영문만 눕지 않도록 모든 글자를 세움 (PM 지시 2026-12-10) */}
-        <span className="max-h-full truncate font-serif text-[13.5px] font-medium [text-orientation:upright] [writing-mode:vertical-rl]">
+        <span className="max-h-full max-w-full overflow-hidden font-serif text-[13px] font-semibold [text-orientation:upright] [writing-mode:vertical-rl]">
           {book.story.title}
         </span>
       </span>
-      <span aria-hidden className="h-[5px] shrink-0" style={ridge} />
-      <span className="flex max-h-[6.5rem] justify-center overflow-hidden">
-        <span className="max-h-full truncate text-[11px] [text-orientation:upright] [writing-mode:vertical-rl]">
+      {/* 작가는 제목보다 작게 — 색이 아니라 크기로 낮춘다 (The Dim-By-Size Rule) */}
+      <span className="flex max-h-[5rem] shrink items-center justify-center">
+        <span className="max-h-full max-w-full overflow-hidden text-[10.5px] [text-orientation:upright] [writing-mode:vertical-rl]">
           {author}
         </span>
       </span>
-      <span aria-hidden className="h-[3px] shrink-0" style={endband} />
+      <span aria-hidden className="h-[6px] shrink-0" style={bands(deep)} />
     </Link>
   )
 }

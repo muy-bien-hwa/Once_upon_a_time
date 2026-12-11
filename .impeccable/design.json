@@ -132,7 +132,7 @@
       {
         "name": "책등 옆면",
         "value": "2px 0 4px -1px rgba(0, 0, 0, 0.45)",
-        "purpose": "책등 오른쪽에 떨어지는 그림자. 책이 서로 기대 선 느낌."
+        "purpose": "책등 오른쪽을 가르는 선 한 줄. 평면 그림체라 번지지 않는다."
       }
     ],
     "motion": [
@@ -231,7 +231,7 @@
       "name": "책등",
       "kind": "custom",
       "refersTo": "book-spine",
-      "description": "도서관 책꽂이에 꽂힌 책 한 권. 세로쓰기 제목과 저자, 천 색은 책 번호로, 두께는 문장 수로 정해진다.",
+      "description": "도서관 책꽂이에 꽂힌 책 한 권. 세로쓰기 제목과 저자, 표지 색은 책 번호로, 두께는 문장 수로 정해진다.",
       "html": "<a class='ds-spine' href='#'><span class='ds-spine-band'></span><span class='ds-spine-title'>펴내기 한 바퀴</span><span class='ds-spine-band'></span><span class='ds-spine-author'>개발자 외 1명</span></a>",
       "css": ".ds-spine { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 3.2rem; height: 12rem; padding: 0.75rem 0; border-radius: 3px 3px 0 0; background-color: #3f5345; background-image: linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3)); box-shadow: 2px 0 4px -1px rgba(0,0,0,0.45); color: #f1e6d4; text-decoration: none; transition: transform 150ms, box-shadow 150ms; } .ds-spine:hover { transform: translateY(-8px); box-shadow: 3px 0 10px -2px rgba(0,0,0,0.6); } .ds-spine-band { width: 60%; height: 1px; background: rgba(255,255,255,0.3); flex-shrink: 0; } .ds-spine-title { flex: 1; min-height: 0; overflow: hidden; writing-mode: vertical-rl; font-family: 'Noto Serif KR', serif; font-size: 13.5px; font-weight: 500; } .ds-spine-author { writing-mode: vertical-rl; font-family: 'Pretendard Variable', system-ui, sans-serif; font-size: 11px; color: rgba(241, 230, 212, 0.75); } .ds-spine:focus-visible { outline: 2px solid #1f6b3a; outline-offset: 2px; }"
     }
@@ -264,7 +264,7 @@
       },
       {
         "name": "The Measured-On-What-It-Sits-On Rule",
-        "description": "대비는 토큰끼리 재지 않고 글자가 실제로 올라가는 바탕에서 잰다. 따로 걸리는 세 곳 — 토글 바탕(#e7e5e4)은 종이보다 어둡고, 책등은 책마다 천 색이 다르고, 반투명 글자는 바탕과 포개진 뒤의 색으로 재야 한다"
+        "description": "대비는 토큰끼리 재지 않고 글자가 실제로 올라가는 바탕에서 잰다. 따로 걸리는 세 곳 — 토글 바탕(#e7e5e4)은 종이보다 어둡고, 책 표지는 책마다 색이 다르고, 반투명 글자는 바탕과 포개진 뒤의 색으로 재야 한다"
       },
       {
         "name": "The Dim-By-Size Rule",
@@ -316,14 +316,14 @@
     ],
     "donts": [
       "Don't 둥근 알약 버튼(rounded-full)을 만들지 않는다 — 종이가 아니라 플라스틱이 된다",
-      "Don't 종이 화면의 배경이나 버튼에 그라데이션을 쓰지 않는다 — 접힌 귀퉁이의 그림자 삼각형과 윗머리 얼룩, 두 군데뿐이다. 도서관은 빛과 나무를 그라데이션으로만 그릴 수 있어 예외다",
+      "Don't 종이 화면의 배경이나 버튼에 그라데이션을 쓰지 않는다 — 접힌 귀퉁이의 그림자 삼각형과 윗머리 얼룩, 두 군데뿐이다. 도서관의 가구(벽·틀·널빤지)만 예외다 — 빛과 나무를 그라데이션으로만 그릴 수 있어서. 책 자체는 그 방에서도 평면이다",
       "Don't 두 번째 포인트 색을 들이지 않는다. 빨강은 경고이고 금·은·동은 랭킹 전용이다",
       "Don't 짙은 나무색을 도서관 밖으로 가져가지 않는다 (도서관 = 책꽂이 화면과 책 한 권 화면)",
       "Don't 안내문·버튼·오류 문구에 명조를 쓰지 않는다",
       "Don't 떠 있는 그림자(큰 blur, 색이 든 그림자)를 쓰지 않는다. 깊이는 한 장을 더 포개서 낸다",
       "Don't 종이 결과 책장 단면을 눈에 띄게 만들지 않는다 — 보이면 실패한 장식이다",
       "Don't 흐린 회색을 두 단계로 나누지 않는다 — 두 번째 단계는 반드시 4.5:1 아래로 떨어진다",
-      "Don't 어두운 방에 두 번째 글자색을 두지 않는다 — 도서관 먹(#f1e6d4) 한 가지뿐이고, 흐린 먹(#c3ad92)은 빛이 닿은 벽에서 3.4:1이라 뺐다",
+      "Don't 먹을 방으로 고르지 않는다 — 바로 아래 깔린 바탕으로 고른다. 어두운 바탕은 도서관 먹(#f1e6d4) 한 가지, 밝은 책 표지는 종이 먹(#1c1917)",
       "Don't 글자를 opacity로 흐리게 지우지 않는다 — 대비가 그대로 깎인다",
       "Don't Tailwind 기본 red-500을 쓰지 않는다 — 빨강은 벽돌 빨강 하나뿐"
     ]

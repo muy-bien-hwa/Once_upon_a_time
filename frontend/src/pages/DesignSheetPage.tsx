@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { COVERS, DEEPS } from '../lib/bookSkin.ts'
 
 // 디자인 체계 한 장 보기 (/design) — DESIGN.md에 적은 것을 **실제로 그려 보는** 화면
 //
@@ -21,15 +22,9 @@ function contrast(front: string, back: string): number {
   return (light + 0.05) / (dark + 0.05)
 }
 
-// 반투명 글자가 바탕 위에 포개져 **실제로 보이는 색**. /75 /90 같은 투명도는
-// 대비를 깎으므로 토큰 값 그대로 재면 거짓말이 된다
-function over(front: string, back: string, alpha: number): string {
-  const part = (hex: string, at: number) => parseInt(hex.replace('#', '').slice(at, at + 2), 16)
-  const mixed = [0, 2, 4].map((at) =>
-    Math.round(part(front, at) * alpha + part(back, at) * (1 - alpha)),
-  )
-  return '#' + mixed.map((v) => v.toString(16).padStart(2, '0')).join('')
-}
+// 투명도(/75 /90)로 흐리게 쓴 글자는 바탕 색과 섞여 토큰 값보다 대비가 낮다 →
+// 이 체계에는 그렇게 쓰는 글자가 한 군데도 없다 (The Dim-By-Size Rule). 그래서 섞어 재는
+// 셈틀이 더 필요 없고, 여기 적힌 색은 전부 **화면에 그대로 칠해지는 색**이다
 
 const PAPER = '#f4f4f4'
 const CARD = '#ffffff'
@@ -43,22 +38,14 @@ const LIBRARY_INK = '#f1e6d4'
 // 얼룩과 같은 까닭으로 **재는 바탕 한 칸**이다 — 도서관의 글자가 실제로 이 위에 올라간다
 const LIT_WALL = '#755f45'
 
-// 책꽂이의 책 천 6색과 제목 라벨 6색 (Bookcase.tsx의 CLOTHS·LABELS와 같은 값)
-const CLOTHS = ['#6b3f3a', '#3f5345', '#474368', '#634925', '#5a3a46', '#3f4d57']
-const LABELS = ['#4d2d2a', '#2d3c32', '#33304b', '#47351b', '#412a32', '#2d373f']
-// 책등에서 글자가 올라가는 자리가 가장 밝아지는 경우: 둥근 면의 흰빛 3% + 천 결의 흰빛 3%
-const brightest = (hex: string) => over('#ffffff', hex, 0.06)
+// 책 표지 6색과 그 짙은 색 (lib/bookSkin.ts에서 그대로 가져옴 — 값을 두 군데 적지 않으려고)
+// 책은 평면 그림체라 바탕에 흰빛이 얹히지 않는다 → 토큰 값 그대로 재면 그게 맞는 값이다
+const PAPER_INK = '#1c1917'
 
-// 책등 머리띠·돋을띠 (Bookcase.tsx와 같은 값)
-const SHEET_ENDBAND = {
-  backgroundImage:
-    'repeating-linear-gradient(to right, rgba(255, 236, 203, 0.45) 0 2px, rgba(0, 0, 0, 0.3) 2px 4px)',
-}
-const SHEET_RIDGE = {
-  backgroundImage:
-    'linear-gradient(to bottom, rgba(255, 236, 203, 0.26), rgba(255, 255, 255, 0.05) 45%, rgba(0, 0, 0, 0.34))',
-  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.4)',
-}
+// 책등 위아래 띠 (Bookcase.tsx와 같은 값)
+const SHEET_BANDS = (deep: string) => ({
+  backgroundImage: `repeating-linear-gradient(to bottom, ${deep} 0 2px, transparent 2px 4px)`,
+})
 
 // 재는 바탕 한 칸
 type On = { hex: string; label: string }
@@ -104,7 +91,12 @@ const LIBRARY_COLORS: Swatch[] = [
   { name: '어두운 방', hex: LIBRARY, role: '도서관 바탕 (배경 전용)' },
   { name: '벽', hex: '#3a2a20', role: '오른쪽 문·틀 (배경 전용)' },
   { name: '뒤판', hex: '#1d140f', role: '책꽂이 속 (배경 전용)' },
-  { name: '도서관 먹', hex: '#f1e6d4', role: '어두운 방의 글자 — 여기서는 이 한 가지뿐', text: true },
+  {
+    name: '도서관 먹',
+    hex: LIBRARY_INK,
+    role: '어두운 바탕에 쓰는 글자 — 어두운 방의 글자색은 이 한 가지뿐 (밝은 책 표지는 종이 먹)',
+    text: true,
+  },
   { name: '널빤지 윗면', hex: '#a37a54', role: '조명을 정면으로 받는 면 (배경 전용)' },
   { name: '널빤지', hex: '#6d4a32', role: '책꽂이 앞면 (배경 전용)' },
   { name: '널빤지 위쪽 선', hex: '#8d6344', role: '윗면과 앞면 사이 (배경 전용)' },
@@ -264,39 +256,24 @@ export default function DesignSheetPage() {
               </div>
             </div>
 
-            {/* 책등 — 도서관에서만. 어두운 방을 작게 재현 (머리띠·돋을띠·제목 라벨) */}
+            {/* 책등 — 도서관에서만. 평면 그림체: 꽉 찬 표지 색 + 그 색을 어둡게 한 띠 (PM 레퍼런스) */}
             <div className="flex items-end justify-center rounded-lg bg-library p-3 ring-1 ring-shelf-dark">
               <div
-                className="flex h-[13rem] w-[3.2rem] flex-col items-stretch gap-px overflow-hidden rounded-t-[3px] rounded-b-[2px] text-library-ink shadow-[2px_0_5px_-1px_rgba(0,0,0,0.5)]"
-                style={{
-                  backgroundColor: '#3f5345',
-                  backgroundImage: [
-                    'linear-gradient(to bottom, rgba(255,236,203,0.16), rgba(255,236,203,0) 16%)',
-                    'linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3))',
-                    'repeating-linear-gradient(to right, rgba(0,0,0,0.055) 0 1px, rgba(255,255,255,0.03) 1px 3px)',
-                  ].join(','),
-                }}
+                className="flex h-[13.6rem] w-[3.2rem] flex-col items-stretch gap-[6px] overflow-hidden rounded-t-[4px] px-[3px] py-[7px] text-stone-900"
+                style={{ backgroundColor: COVERS[2], boxShadow: `1px 0 0 0 ${DEEPS[2]}` }}
               >
-                <span aria-hidden className="h-[3px] shrink-0" style={SHEET_ENDBAND} />
-                <span aria-hidden className="h-[5px] shrink-0" style={SHEET_RIDGE} />
-                <span
-                  className="mx-[3px] flex min-h-0 flex-1 items-center justify-center rounded-[2px] px-[2px] py-px"
-                  style={{
-                    backgroundColor: '#2d3c32',
-                    boxShadow: 'inset 0 0 0 1px rgba(255, 236, 203, 0.28)',
-                  }}
-                >
-                  <span className="max-h-full truncate font-serif text-[13.5px] font-medium [text-orientation:upright] [writing-mode:vertical-rl]">
+                <span aria-hidden className="h-[6px] shrink-0" style={SHEET_BANDS(DEEPS[2])} />
+                <span className="flex min-h-0 flex-1 items-center justify-center">
+                  <span className="max-h-full max-w-full overflow-hidden font-serif text-[13px] font-semibold [text-orientation:upright] [writing-mode:vertical-rl]">
                     펴내기 한 바퀴
                   </span>
                 </span>
-                <span aria-hidden className="h-[5px] shrink-0" style={SHEET_RIDGE} />
-                <span className="flex max-h-[6.5rem] justify-center overflow-hidden">
-                  <span className="max-h-full truncate text-[11px] [text-orientation:upright] [writing-mode:vertical-rl]">
+                <span className="flex max-h-[5rem] shrink items-center justify-center">
+                  <span className="max-h-full max-w-full overflow-hidden text-[10.5px] [text-orientation:upright] [writing-mode:vertical-rl]">
                     개발자 외 1명
                   </span>
                 </span>
-                <span aria-hidden className="h-[3px] shrink-0" style={SHEET_ENDBAND} />
+                <span aria-hidden className="h-[6px] shrink-0" style={SHEET_BANDS(DEEPS[2])} />
               </div>
             </div>
           </div>
@@ -398,50 +375,41 @@ function SwatchRow({
   )
 }
 
-// 책등 — 가장 까다로운 자리. 바탕이 책마다 다른 천 색인 데다 둥근 면·천 결의 흰빛이 얹히므로,
-// 토큰 값만 보면 통과처럼 보인다. **가장 밝아지는 자리**에서 재야 맞다
+// 책 표지 — 어두운 방 안의 **밝은 바탕**이다. 그래서 여기만은 도서관 먹이 아니라
+// 종이 먹(stone-900)을 쓴다 (The Other Room Rule: 종이 기준으로 맞춘 것은 밝은 판 위에 올린다).
 //
-// 전에는 제목을 도서관 먹 90%, 작가를 75%로 흐리게 썼는데 그 흰빛까지 포개면 4.3:1까지 내려갔다
-// (2026-12-10). 지금은 제목을 어두운 라벨 위에 올리고 **둘 다 먹 한 가지**로 쓴다 — 덜 중요하다는
-// 말은 크기로 한다 (The Dim-By-Size Rule)
+// 걸어온 길 (2026-12-10 → 12-11):
+//  · 제목 90% / 작가 75%로 흐리게 → 둥근 면·천 결의 흰빛까지 포개면 4.3:1
+//  · 어두운 라벨 + 도서관 먹 → 통과는 하지만 라벨이 책등을 다 덮어 밝은 표지가 사라짐
+//  · 지금: 평면 그림체라 바탕에 흰빛이 얹히지 않는다 → **표지 색 그대로가 재는 값**이고,
+//    표지를 글자가 올라갈 만큼 밝게 둔다. 레퍼런스의 선명한 빨강(#e03b30)만 3.9라 한 단계 밝혔다
 function Spines() {
   return (
     <div className="mb-6">
       <p className="mb-2 text-[13px] font-medium text-stone-600">
-        책등 (천 6색 + 제목 라벨. 흰빛까지 포갠 가장 밝은 자리에서 잼)
+        책 표지 6색 (제목·작가가 표지 위에 바로 앉는다 — 평면이라 포개지는 빛이 없음)
       </p>
       <ul className="overflow-hidden rounded-lg bg-white shadow-paper ring-1 ring-stone-200/60">
-        {CLOTHS.map((cloth, at) => (
+        {COVERS.map((cover, at) => (
           <li
-            key={cloth}
+            key={cover}
             className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-stone-100 px-4 py-3 first:border-0"
           >
             <span
-              className="flex h-14 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-t-[3px] px-2"
-              style={{
-                backgroundColor: cloth,
-                backgroundImage:
-                  'linear-gradient(to right, rgba(255,255,255,0.2), rgba(255,255,255,0.03) 22%, rgba(0,0,0,0.1) 78%, rgba(0,0,0,0.3))',
-              }}
+              className="flex h-14 w-24 shrink-0 flex-col items-stretch justify-center gap-1.5 rounded-t-[3px] px-2 py-1.5 text-center text-stone-900"
+              style={{ backgroundColor: cover }}
             >
-              <span
-                className="rounded-[2px] px-2 font-serif text-[13.5px] font-medium text-library-ink"
-                style={{
-                  backgroundColor: LABELS[at],
-                  boxShadow: 'inset 0 0 0 1px rgba(255, 236, 203, 0.28)',
-                }}
-              >
-                제목
-              </span>
-              <span className="text-[11px] text-library-ink">작가 2명</span>
+              <span aria-hidden className="h-[6px] shrink-0" style={SHEET_BANDS(DEEPS[at])} />
+              <span className="font-serif text-[13px] font-semibold">제목</span>
+              <span className="text-[10.5px]">작가 2명</span>
+              <span aria-hidden className="h-[6px] shrink-0" style={SHEET_BANDS(DEEPS[at])} />
             </span>
-            <code className="w-20 shrink-0 text-[12px] text-stone-500 tabular-nums">{cloth}</code>
+            <code className="w-20 shrink-0 text-[12px] text-stone-500 tabular-nums">{cover}</code>
             <span className="min-w-0 flex-1 text-[13px] text-stone-600">
-              제목 = 먹 / 라벨 <code className="tabular-nums">{LABELS[at]}</code> · 작가 = 먹 / 천
+              제목·작가 = 종이 먹 / 표지 · 띠 <code className="tabular-nums">{DEEPS[at]}</code>
             </span>
             <span className="flex shrink-0 gap-1.5">
-              <Ratio value={contrast(LIBRARY_INK, brightest(LABELS[at]))} on="제목" />
-              <Ratio value={contrast(LIBRARY_INK, brightest(cloth))} on="작가" />
+              <Ratio value={contrast(PAPER_INK, cover)} on="글자" />
             </span>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { fetchBook, type BookDetail } from '../api/books.ts'
@@ -6,6 +7,7 @@ import AccountBar from '../components/AccountBar.tsx'
 import BookOperatorPanel from '../components/BookOperatorPanel.tsx'
 import Notice from '../components/Notice.tsx'
 import ReportButton from '../components/ReportButton.tsx'
+import { bookSkin } from '../lib/bookSkin.ts'
 import { formatDate } from '../lib/time.ts'
 
 // 책 한 권 읽기 (D-107) — /library/books/{id}
@@ -14,8 +16,9 @@ import { formatDate } from '../lib/time.ts'
 //
 // 이 화면도 도서관 안이다 (PM 지시 2026-12-10): 책꽂이에서 책을 뽑아 든 자리이므로 바탕이
 // 종이 색에서 **어두운 방**으로 바뀌었고, 조명도 책꽂이 화면과 같은 것이 내려온다.
-// 이야기가 적힌 칸은 흰 종이 한 장이 아니라 **펴 든 책**으로 그린다 (index.css의 .book-leaf) —
-// 종이 색·글자 대비는 그대로라 여기서 새로 잴 것은 없다
+// 이야기가 적힌 칸은 흰 종이 한 장이 아니라 **펴 든 책**으로 그린다 (index.css의 .book-cover +
+// .book-leaf): 표지가 쪽을 둘러싸고, 그 표지는 이 책이 책꽂이에서 입고 있던 색 그대로다
+// (PM 레퍼런스 2026-12-11). 글자가 앉는 바탕은 그대로 흰 쪽이라 여기서 새로 잴 것은 없다
 export default function BookPage() {
   const { bookId } = useParams()
   const id = Number(bookId)
@@ -68,6 +71,8 @@ export default function BookPage() {
 }
 
 function Opened({ book }: { book: BookDetail }) {
+  // 책꽂이에서 입고 있던 색 그대로 표지를 입힌다
+  const { cover, deep } = bookSkin(book.id)
   return (
     <>
       {/* 표지 — 제목과 이 책이 어떻게 만들어졌는지 한 줄 */}
@@ -95,24 +100,29 @@ function Opened({ book }: { book: BookDetail }) {
       </header>
 
       {/* 본문 — 한 문장이 한 줄, 작가 이름은 여백에 작게 (읽기 화면의 책과 같은 규칙) */}
-      <article className="book-leaf min-h-[22rem] px-7 py-8 sm:px-14 sm:py-12">
-        <ol className="space-y-5">
-          {book.items.map((sentence) => (
-            <li key={sentence.id} className="sm:flex sm:items-baseline sm:gap-4">
-              <span className="sm:min-w-0 sm:flex-1">
-                <Line sentence={sentence} />
-              </span>
-              {/* 이름은 서버가 보낼 때만 — 가려진 문장은 작가도 보내지 않는다 (D-69) */}
-              {sentence.author_nickname !== null && (
-                <span className="ml-2 font-sans text-xs text-stone-400 sm:ml-0 sm:shrink-0">
-                  {sentence.author_nickname}
+      <div
+        className="book-cover"
+        style={{ '--book-cover': cover, '--book-deep': deep } as CSSProperties}
+      >
+        <article className="book-leaf min-h-[22rem] px-7 py-8 sm:px-14 sm:py-12">
+          <ol className="space-y-5">
+            {book.items.map((sentence) => (
+              <li key={sentence.id} className="sm:flex sm:items-baseline sm:gap-4">
+                <span className="sm:min-w-0 sm:flex-1">
+                  <Line sentence={sentence} />
                 </span>
-              )}
-            </li>
-          ))}
-        </ol>
-        <p className="mt-10 text-center font-serif text-sm text-stone-400">끝</p>
-      </article>
+                {/* 이름은 서버가 보낼 때만 — 가려진 문장은 작가도 보내지 않는다 (D-69) */}
+                {sentence.author_nickname !== null && (
+                  <span className="ml-2 font-sans text-xs text-stone-400 sm:ml-0 sm:shrink-0">
+                    {sentence.author_nickname}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-10 text-center font-serif text-sm text-stone-400">끝</p>
+        </article>
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {/* 책은 잠겼지만 이야기는 계속 자람 → 같은 갈래를 이야기 안에서도 볼 수 있게 */}

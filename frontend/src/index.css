@@ -385,24 +385,24 @@ body::after {
    종이 색은 늘 쓰던 흰 종이 그대로다. 위에서 내려오는 조명은 두 가지로만 적었다 —
    윗머리의 따뜻한 얼룩(--paper-wash)과 **아래로 갈수록 지는 그늘**. 그늘은 바탕을 어둡게
    하므로 글자 대비는 오히려 올라간다 → 이 위에서 새로 잴 것이 없다 */
-.book-leaf {
+/* ── 펴 든 책 (PM 레퍼런스 2026-12-11) ──
+   레퍼런스대로 **표지가 쪽을 둘러싼** 모양으로 그린다: 바깥 .book-cover가 표지,
+   그 안에 .book-leaf가 쪽. 표지가 사방으로 조금씩 비어져 나오고 왼쪽이 책등이다.
+   색은 그 책이 책꽂이에서 입고 있던 색 그대로 (--book-cover / --book-deep를 화면에서 넣어 줌)
+   → 뽑아 든 책이 꽂혀 있던 책과 같은 책임을 색이 말해 준다.
+   평면 그림체라 결·번짐을 쓰지 않는다. 방 전체에 지는 그림자 하나만 남긴다 */
+.book-cover {
   position: relative;
-  background-color: #ffffff;
-  background-image:
-    radial-gradient(120% 30rem at 50% 0, var(--paper-wash), transparent 68%),
-    linear-gradient(to bottom, rgba(68, 64, 60, 0) 30%, rgba(68, 64, 60, 0.07) 100%);
+  background-color: var(--book-cover, #cf5f4e);
   /* 제본된 쪽(왼쪽)은 각지고, 손으로 넘기는 쪽(오른쪽)만 둥글다 */
-  border-radius: 2px 10px 10px 2px;
-  box-shadow:
-    2px 3px 0 0 #faf8f3,
-    3px 6px 0 0 #efece2,
-    5px 9px 0 0 #e1ddd1,
-    6px 12px 0 0 #d3cec0,
-    0 24px 40px -14px rgba(0, 0, 0, 0.8);
+  border-radius: 3px 14px 14px 3px;
+  /* 왼쪽은 책등 자리, 아래·오른쪽은 쪽 더미가 들어갈 자리 */
+  padding: 10px 15px 23px 22px;
+  box-shadow: 0 24px 40px -14px rgba(0, 0, 0, 0.8);
 }
 
-/* 왼쪽 = 제본된 안쪽 — 쪽이 등으로 말려 들어가며 그늘이 진다 */
-.book-leaf::before {
+/* 책등 — 표지보다 짙고, 위아래에 금박 줄이 두 겹씩 (레퍼런스 1번 그림) */
+.book-cover::before {
   content: '';
   position: absolute;
   top: 0;
@@ -410,36 +410,66 @@ body::after {
   left: 0;
   width: 22px;
   pointer-events: none;
-  border-radius: 2px 0 0 2px;
-  background:
-    linear-gradient(
-      to right,
-      rgba(68, 64, 60, 0.3),
-      rgba(68, 64, 60, 0.08) 10px,
-      rgba(68, 64, 60, 0) 22px
-    ),
-    linear-gradient(to right, rgba(120, 113, 108, 0.55) 0 1px, transparent 1px);
+  border-radius: 3px 0 0 3px;
+  background-color: var(--book-deep, #683027);
+  background-image:
+    repeating-linear-gradient(to bottom, rgba(255, 219, 150, 0.5) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(to bottom, rgba(255, 219, 150, 0.5) 0 2px, transparent 2px 6px);
+  background-size:
+    100% 10px,
+    100% 10px;
+  background-position:
+    0 18px,
+    0 calc(100% - 28px);
+  background-repeat: no-repeat;
 }
 
-/* 오른쪽 = 쪽 단면 (화면 끝의 책장 단면과 같은 무늬) */
+.book-leaf {
+  position: relative;
+  background-color: #ffffff;
+  /* 윗머리의 바랜 자국만 남김 — 나머지 음영은 평면 그림체에 맞게 뺐다 */
+  background-image: radial-gradient(120% 30rem at 50% 0, var(--paper-wash), transparent 68%);
+  border-radius: 1px 6px 6px 1px;
+  /* 쪽 더미 — 번지지 않는 평면 계단 네 칸 (표지 안쪽 여백에 들어간다) */
+  box-shadow:
+    2px 3px 0 0 #faf8f3,
+    3px 6px 0 0 #efece2,
+    5px 9px 0 0 #e1ddd1,
+    6px 12px 0 0 #d3cec0;
+}
+
+/* 왼쪽 = 제본된 안쪽 — 쪽이 등으로 말려 들어가는 자리에 접힌 선 한 줄 */
+.book-leaf::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  pointer-events: none;
+  border-radius: 1px 0 0 1px;
+  background:
+    linear-gradient(to right, rgba(68, 64, 60, 0.06) 0 16px, transparent 16px),
+    linear-gradient(to right, rgba(120, 113, 108, 0.5) 0 1px, transparent 1px);
+}
+
+/* 오른쪽 = 쪽 단면 (레퍼런스의 쪽 더미에 그어진 줄) */
 .book-leaf::after {
   content: '';
   position: absolute;
   top: 5px;
   right: 0;
   bottom: 5px;
-  width: 9px;
+  width: 8px;
   pointer-events: none;
-  border-radius: 0 10px 10px 0;
-  background:
-    linear-gradient(to left, rgba(68, 64, 60, 0.12), rgba(68, 64, 60, 0) 9px),
-    repeating-linear-gradient(
-      to left,
-      #ffffff 0px,
-      #ffffff 2px,
-      rgba(120, 113, 108, 0.3) 2px,
-      rgba(120, 113, 108, 0.3) 3px
-    );
+  border-radius: 0 6px 6px 0;
+  background: repeating-linear-gradient(
+    to left,
+    #ffffff 0px,
+    #ffffff 2px,
+    rgba(120, 113, 108, 0.3) 2px,
+    rgba(120, 113, 108, 0.3) 3px
+  );
 }
 
 /* 키보드로 이동할 때 지금 위치가 보이도록 */
@@ -543,6 +573,8 @@ body::after {
 
   body::after,
   main.bg-library::before,
+  .book-cover::before,
+  .book-leaf::before,
   .book-leaf::after {
     display: none;
   }
