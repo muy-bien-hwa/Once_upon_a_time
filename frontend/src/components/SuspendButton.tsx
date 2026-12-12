@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { suspendMember } from '../api/admin.ts'
 import ConfirmDialog from './ConfirmDialog.tsx'
+import ReasonBox from './ReasonBox.tsx'
 
 // 회원 이용 제한 (D-19, 약관 제26조 ⑦) — 운영 화면의 신고 상세에서만 누를 수 있음
 //
@@ -76,19 +77,12 @@ export default function SuspendButton({
         </div>
 
         {/* 사유는 비울 수 없음 — 본인에게 그대로 전해지고, 약관이 사유 통지를 요구한다 */}
-        <label className="mt-3 block">
-          <span className="text-[13px] text-stone-600">
-            사유 (본인에게 그대로 보입니다 · 비울 수 없음)
-          </span>
-          <textarea
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            maxLength={500}
-            rows={3}
-            placeholder="예) 같은 광고 글을 반복해서 올렸어요"
-            className="mt-1 w-full rounded-lg border border-stone-300 p-2 text-sm text-stone-800 outline-none focus:border-brand-600"
-          />
-        </label>
+        <ReasonBox
+          value={reason}
+          onChange={setReason}
+          who="본인"
+          placeholder="예) 같은 광고 글을 반복해서 올렸어요"
+        />
 
         <p className="mt-1 text-xs text-stone-500">
           막히는 것은 <b>새로 쓰거나 누르는 일</b>입니다. 읽기·내 글 지우기·탈퇴는 그대로예요.

@@ -15,6 +15,7 @@ from app.schemas.admin import (
     ModerateCreate,
     ModerationKind,
     PurgeOut,
+    ReasonIn,
     ReportDetail,
     ReportPileList,
     SuspensionCreate,
@@ -77,12 +78,13 @@ def read_book(book_id: int, db: DbSession, user: OperatorUser) -> BookDetail:
 
 
 @router.put("/books/{book_id}/hidden")
-def hide_book(book_id: int, db: DbSession, user: OperatorUser) -> BookDetail:
+def hide_book(book_id: int, data: ReasonIn, db: DbSession, user: OperatorUser) -> BookDetail:
     """책을 가림 (#68) — 책꽂이에서 빠지고 주소로 들어가면 안내만 뜬다
 
-    가리는 것은 **책뿐**이다. 그 갈래를 이야기 쪽에서 읽는 것은 그대로 (문장과 책은 별개)
+    가리는 것은 **책뿐**이다. 그 갈래를 이야기 쪽에서 읽는 것은 그대로 (문장과 책은 별개).
+    사유는 비울 수 없고, 그 가지에 문장을 쓴 작가 **모두에게** 그대로 간다 (약관 제20조의2 ⑩)
     """
-    return moderation.hide_book(db, book_id)
+    return moderation.hide_book(db, book_id, data.reason, user.id)
 
 
 @router.delete("/books/{book_id}/hidden")

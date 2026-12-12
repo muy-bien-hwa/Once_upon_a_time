@@ -110,9 +110,6 @@ export function moderate(
 // 사유를 적어야 하는 조치 (백엔드 schemas/admin.py의 NOTIFIED와 같아야 함)
 export const NOTIFIED: ModerationAction[] = ['fold', 'hide']
 
-// 사유는 500자까지 (신고 설명·제재 사유와 같은 길이)
-export const REASON_MAX = 500
-
 // 처리한 지 90일이 지난 신고 기록 지우기 (되돌릴 수 없음)
 export function purgeReports() {
   return apiPost<{ removed: number }>('/api/admin/reports/purge', {})
@@ -122,8 +119,10 @@ export function fetchOperatorBook(bookId: number, signal?: AbortSignal) {
   return apiGet<BookOperatorDetail>(`/api/admin/books/${bookId}`, signal)
 }
 
-export function hideBook(bookId: number) {
-  return apiPut<BookOperatorDetail>(`/api/admin/books/${bookId}/hidden`)
+// 책 가리기 — 사유는 비울 수 없다. 그 갈래에 문장을 쓴 **작가 모두에게** 그대로 간다
+// (책은 자동으로 가려지지 않으므로 이 일은 늘 사람이 한 일이다, 약관 제20조의2 ⑩)
+export function hideBook(bookId: number, reason: string) {
+  return apiPut<BookOperatorDetail>(`/api/admin/books/${bookId}/hidden`, { reason })
 }
 
 export function unhideBook(bookId: number) {

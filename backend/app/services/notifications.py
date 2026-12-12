@@ -48,7 +48,7 @@ class Kind:
     default: bool
 
 
-# 열세 종류와 기본값 (D-104, D-105, D-107, D-108)
+# 열다섯 종류와 기본값 (D-104, D-105, D-107, D-108, D-19)
 # 기본값이 **코드에** 있으므로, 나중에 기본을 바꿀 때 저장된 설정 줄을 건드리지 않아도 된다
 # (직접 고른 사람은 고른 대로, 안 고른 사람은 새 기본값으로 — notification_settings 설명 참고)
 KINDS: dict[str, Kind] = {
@@ -86,6 +86,10 @@ KINDS: dict[str, Kind] = {
     "comment_reply": Kind("forum", True),
     "manager_appointed": Kind("forum", False),
     "content_folded": Kind("report", True),
+    # 내 문장이 담긴 **책**이 운영자에게 가려졌다 (D-19, 2026-12-13 PM 결정)
+    # 책은 자동으로 가려지지 않으므로 이 알림은 늘 사람이 한 일이고, 늘 사유가 함께 온다.
+    # 가지에 문장을 쓴 작가 **모두**에게 가는 첫 알림이다 (책 한 권은 여럿의 것이므로)
+    "book_hidden": Kind("report", True),
     # 이용이 제한되었다 (D-19, 약관 제26조 ⑦) — 가리키는 곳이 없다(마이페이지에서 사유를 봄).
     # 끌 수는 있지만 끄더라도 **마이페이지의 띠**는 그대로 뜬다 (사유 통지는 약관이 요구하는 일)
     "account_suspended": Kind("report", True),

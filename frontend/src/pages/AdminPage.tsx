@@ -8,7 +8,6 @@ import {
   moderate,
   NOTIFIED,
   purgeReports,
-  REASON_MAX,
   takeBackBook,
   unhideBook,
   type BookPile,
@@ -20,6 +19,7 @@ import AccountBar from '../components/AccountBar.tsx'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
 import { PillButton } from '../components/ListControls.tsx'
 import Notice from '../components/Notice.tsx'
+import ReasonBox from '../components/ReasonBox.tsx'
 import SuspendButton from '../components/SuspendButton.tsx'
 import { formatDate, formatTimeAgo } from '../lib/time.ts'
 
@@ -353,19 +353,12 @@ function PileDetail({ pile }: { pile: ReportPile }) {
         {/* 접거나 숨기면 쓴 사람에게 사유를 통지한다 (약관 제26조 ⑩) → 비워 둘 수 없음.
             되돌리기·그대로 두기에는 알릴 일이 없어 칸을 두지 않는다 */}
         {needsReason && (
-          <label className="mt-3 block">
-            <span className="text-[13px] text-stone-600">
-              사유 ({found.author_nickname}님에게 그대로 보입니다 · 비울 수 없음)
-            </span>
-            <textarea
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              maxLength={REASON_MAX}
-              rows={3}
-              placeholder="예) 다른 작가를 향한 욕설이 담겨 있어요"
-              className="mt-1 w-full rounded-lg border border-stone-300 p-2 text-sm text-stone-800 outline-none focus:border-brand-600"
-            />
-          </label>
+          <ReasonBox
+            value={reason}
+            onChange={setReason}
+            who={`${found.author_nickname}님`}
+            placeholder="예) 다른 작가를 향한 욕설이 담겨 있어요"
+          />
         )}
 
         <p className="mt-2 text-stone-500">
@@ -380,18 +373,29 @@ function PileDetail({ pile }: { pile: ReportPile }) {
 
 function BookRow({ book }: { book: BookPile }) {
   const [asking, setAsking] = useState<'hide' | 'unhide' | 'take_back' | null>(null)
+  // 가리기에만 쓰는 사유 — 그 갈래에 문장을 쓴 작가 모두에게 그대로 간다
+  const [reason, setReason] = useState('')
   const queryClient = useQueryClient()
 
   const act = useMutation({
     mutationFn: (what: 'hide' | 'unhide' | 'take_back') =>
-      what === 'hide' ? hideBook(book.id) : what === 'unhide' ? unhideBook(book.id) : takeBackBook(book.id),
+      what === 'hide'
+        ? hideBook(book.id, reason.trim())
+        : what === 'unhide'
+          ? unhideBook(book.id)
+          : takeBackBook(book.id),
     onSuccess: () => {
-      setAsking(null)
+      close()
       queryClient.invalidateQueries({ queryKey: ['admin'] })
       queryClient.invalidateQueries({ queryKey: ['books'] })
     },
     onError: () => setAsking(null),
   })
+
+  function close() {
+    setAsking(null)
+    setReason('')
+  }
 
   return (
     <li className="rounded-lg bg-white p-4 shadow-paper ring-1 ring-stone-200/60">
@@ -451,14 +455,24 @@ function BookRow({ book }: { book: BookPile }) {
         busyLabel="처리 중…"
         busy={act.isPending}
         danger={asking !== 'unhide'}
+        confirmDisabled={asking === 'hide' && reason.trim().length === 0}
         onConfirm={() => asking && act.mutate(asking)}
-        onCancel={() => setAsking(null)}
+        onCancel={close}
       >
         {asking === 'hide' && (
-          <p className="text-stone-500">
-            책꽂이에서 빠지고, 주소를 아는 사람에게는 "신고 처리된 책이에요"라고 알려 줍니다.
-            <b> 그 갈래를 이야기 쪽에서 읽는 것은 그대로예요</b> — 가리는 건 책뿐입니다.
-          </p>
+          <>
+            <p className="text-stone-500">
+              책꽂이에서 빠지고, 주소를 아는 사람에게는 "신고 처리된 책이에요"라고 알려 줍니다.
+              <b> 그 갈래를 이야기 쪽에서 읽는 것은 그대로예요</b> — 가리는 건 책뿐입니다.
+            </p>
+            {/* 책은 여럿의 것이라, 그 갈래에 문장을 쓴 작가 **모두에게** 이 글이 간다 */}
+            <ReasonBox
+              value={reason}
+              onChange={setReason}
+              who="이 책에 문장을 쓴 작가들"
+              placeholder="예) 광고가 섞여 있어요"
+            />
+          </>
         )}
         {asking === 'take_back' && (
           <p className="text-stone-500">

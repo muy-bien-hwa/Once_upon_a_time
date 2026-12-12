@@ -369,6 +369,9 @@ function targetOf(item: Notification): string | null {
       if (item.sentence_id !== null) return `/s/${item.sentence_id}`
       if (item.post_id !== null) return `/forum/posts/${item.post_id}`
       return null
+    // 가려진 책은 열 수 없으므로 **그 갈래**로 보낸다 (가리는 건 책뿐, 갈래는 그대로 읽힘)
+    case 'book_hidden':
+      return item.sentence_id === null ? null : `/s/${item.sentence_id}`
     // 제재는 마이페이지로 — 기한과 사유가 적힌 띠가 거기 있음 (D-19)
     case 'account_suspended':
       return '/me'

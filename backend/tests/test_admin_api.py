@@ -402,3 +402,10 @@ def test_only_the_operator_can_suspend(client, seed):
     answer = client.put(f"/api/admin/users/{seed['voter']}/suspension", json={"reason": "아무거나"})
 
     assert answer.status_code == 404
+
+
+def test_a_suspension_reason_cannot_be_only_spaces(client, db_conn, operator, reported, seed):
+    """띄어쓰기만 적은 사유는 안 적은 것과 같다 (그대로 통지되는 글이므로)"""
+    answer = client.put(f"/api/admin/users/{seed['voter']}/suspension", json={"reason": "   "})
+
+    assert answer.status_code == 422

@@ -906,7 +906,8 @@ def test_the_operator_hides_a_book_and_can_let_it_back(
     """가려진 책은 책꽂이에서 빠지고, 주소를 아는 사람에게는 까닭을 알려 준다"""
     book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
 
-    assert client.put(f"/api/admin/books/{book_id}/hidden").json()["hidden"] is True
+    hidden = client.put(f"/api/admin/books/{book_id}/hidden", json={"reason": "확인용"})
+    assert hidden.json()["hidden"] is True
     assert shelf(client) == []
     gone = client.get(f"/api/books/{book_id}")
     assert gone.status_code == 404
@@ -916,6 +917,59 @@ def test_the_operator_hides_a_book_and_can_let_it_back(
 
     client.delete(f"/api/admin/books/{book_id}/hidden")
     assert shelf(client) == [book_id]
+
+
+def test_hiding_a_book_tells_everyone_who_wrote_in_it(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """책을 가리면 그 가지에 문장을 쓴 작가 **모두에게** 사유와 함께 간다 (2026-12-13 PM 결정)
+
+    책 한 권은 여럿의 것이라 한 사람에게만 알릴 수가 없다.
+    가리킬 곳은 가지의 **끝 문장** — 책은 열 수 없지만 가지는 그대로 읽히므로
+    """
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    acting(operator)
+
+    client.put(f"/api/admin/books/{book_id}/hidden", json={"reason": "광고가 섞여 있어요"})
+
+    for who in ("writer", "gapper"):
+        told = inbox_of(client, acting, branch[who], "book_hidden")
+        assert len(told) == 1, who
+        assert told[0]["reason"] == "광고가 섞여 있어요"
+        # 누가 가렸는지는 담지 않는다 (신고 처리·이용 제한과 같은 규칙)
+        assert told[0]["actor_nickname"] is None
+        assert told[0]["sentence_id"] == branch["tail"]
+    # 옆 가지에만 쓴 사람의 책이 아니다
+    assert inbox_of(client, acting, branch["sider"], "book_hidden") == []
+    # 누른 사람에게는 자기가 한 일을 알리지 않는다 (운영자도 이 가지의 작가다)
+    assert inbox_of(client, acting, operator, "book_hidden") == []
+
+
+def test_a_book_cannot_be_hidden_without_a_reason(
+    client, acting, db_conn, db_session, branch, operator
+):
+    """사유가 없으면 가리지 않는다 — 통지할 말이 없는 조치를 만들지 않기 위해 (빈칸도 안 됨)"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    acting(operator)
+
+    refused = client.put(f"/api/admin/books/{book_id}/hidden", json={"reason": "   "})
+
+    assert refused.status_code == 422
+    assert shelf(client) == [book_id]
+    assert inbox_of(client, acting, branch["writer"], "book_hidden") == []
+
+
+def test_letting_a_book_back_tells_nobody(client, acting, db_conn, db_session, branch, operator):
+    """다시 보이게 할 때는 알리지 않는다 — 책꽂이에 돌아와 있는 것이 곧 알림이다"""
+    book_id = publish(client, acting, db_conn, db_session, branch, branch["tail"])["book_id"]
+    acting(operator)
+    client.put(f"/api/admin/books/{book_id}/hidden", json={"reason": "확인용"})
+
+    acting(operator)
+    client.delete(f"/api/admin/books/{book_id}/hidden")
+
+    # 가릴 때 간 한 줄뿐
+    assert len(inbox_of(client, acting, branch["writer"], "book_hidden")) == 1
 
 
 def test_taking_a_book_back_unlocks_the_branch(

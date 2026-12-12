@@ -5,6 +5,7 @@ import { hideBook, takeBackBook } from '../api/admin.ts'
 import type { BookDetail } from '../api/books.ts'
 import { useMe } from '../lib/useMe.ts'
 import ConfirmDialog from './ConfirmDialog.tsx'
+import ReasonBox from './ReasonBox.tsx'
 
 // 책 한 권 화면 아래의 운영자 칸 (D-19) — 운영자에게만 보임
 //
@@ -13,14 +14,17 @@ import ConfirmDialog from './ConfirmDialog.tsx'
 export default function BookOperatorPanel({ book }: { book: BookDetail }) {
   const { data: me } = useMe()
   const [asking, setAsking] = useState<'hide' | 'take_back' | null>(null)
+  // 가리기에만 쓰는 사유 — 그 갈래에 문장을 쓴 작가 모두에게 그대로 간다
+  const [reason, setReason] = useState('')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
   const act = useMutation({
     mutationFn: (what: 'hide' | 'take_back') =>
-      what === 'hide' ? hideBook(book.id) : takeBackBook(book.id),
+      what === 'hide' ? hideBook(book.id, reason.trim()) : takeBackBook(book.id),
     onSuccess: () => {
       setAsking(null)
+      setReason('')
       queryClient.invalidateQueries({ queryKey: ['books'] })
       queryClient.invalidateQueries({ queryKey: ['book', book.id] })
       queryClient.invalidateQueries({ queryKey: ['admin'] })
@@ -60,17 +64,30 @@ export default function BookOperatorPanel({ book }: { book: BookDetail }) {
         busyLabel="처리 중…"
         busy={act.isPending}
         danger
+        confirmDisabled={asking === 'hide' && reason.trim().length === 0}
         onConfirm={() => asking && act.mutate(asking)}
-        onCancel={() => setAsking(null)}
+        onCancel={() => {
+          setAsking(null)
+          setReason('')
+        }}
       >
         <p className="rounded-lg bg-stone-100 p-3 font-serif text-[15px] text-stone-800">
           {book.story.title}
         </p>
         {asking === 'hide' ? (
-          <p className="mt-2 text-stone-500">
-            책꽂이에서 빠지고, 주소를 아는 사람에게는 "신고 처리된 책이에요"라고 알려 줍니다.
-            <b> 그 갈래를 이야기 쪽에서 읽는 것은 그대로예요</b> — 가리는 건 책뿐입니다.
-          </p>
+          <>
+            <p className="mt-2 text-stone-500">
+              책꽂이에서 빠지고, 주소를 아는 사람에게는 "신고 처리된 책이에요"라고 알려 줍니다.
+              <b> 그 갈래를 이야기 쪽에서 읽는 것은 그대로예요</b> — 가리는 건 책뿐입니다.
+            </p>
+            {/* 책은 여럿의 것이라, 그 갈래에 문장을 쓴 작가 **모두에게** 이 글이 간다 */}
+            <ReasonBox
+              value={reason}
+              onChange={setReason}
+              who="이 책에 문장을 쓴 작가들"
+              placeholder="예) 광고가 섞여 있어요"
+            />
+          </>
         ) : (
           <p className="mt-2 text-stone-500">
             책꽂이에서 사라지고 <b>그 갈래의 잠금도 풀립니다</b> — 작가들이 다시 지울 수 있게

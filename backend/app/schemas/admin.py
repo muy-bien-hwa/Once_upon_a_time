@@ -8,7 +8,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 # 조치할 수 있는 대상 (책은 자동 접힘이 없어 따로 다룸, D-19)
 ModerationKind = Literal["sentence", "post", "comment"]
@@ -91,13 +91,37 @@ class BookDetail(BookPile):
     reports: list[ReportRow]
 
 
+def _written(reason: str) -> str:
+    """앞뒤 공백을 턴 사유. 빈칸만 적은 것은 안 적은 것과 같다
+
+    `min_length=1`만으로는 띄어쓰기 한 칸이 통과해 "사유:   "가 그대로 통지된다
+    """
+    written = reason.strip()
+    if not written:
+        raise ValueError("사유를 적어 주세요")
+    return written
+
+
+class ReasonIn(BaseModel):
+    """조치 사유만 받는 몸통 (#68 책 가리기)
+
+    비울 수 없다 — 적은 글이 그대로 통지되므로 (약관 제20조의2 ⑩ · 제26조 ⑩)
+    """
+
+    reason: str = Field(max_length=500)
+
+    _strip = field_validator("reason")(_written)
+
+
 class SuspensionCreate(BaseModel):
     """이용 제한 걸기 (#71, 약관 제26조 ⑦)"""
 
     # 비워 두면 **무기한**
     until: datetime | None = None
-    # 사유는 본인에게 그대로 보여 주므로 비울 수 없음
-    reason: str = Field(min_length=1, max_length=500)
+    # 사유는 본인에게 그대로 보여 주므로 비울 수 없음 (띄어쓰기만 적은 것도 안 됨)
+    reason: str = Field(max_length=500)
+
+    _strip = field_validator("reason")(_written)
 
 
 class SuspensionOut(BaseModel):

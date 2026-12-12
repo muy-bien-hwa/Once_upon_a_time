@@ -386,18 +386,59 @@ def book(db: Session, book_id: int) -> BookDetail:
     )
 
 
-def hide_book(db: Session, book_id: int) -> BookDetail:
+def hide_book(db: Session, book_id: int, reason: str, actor_id: int | None = None) -> BookDetail:
     """책을 가림 (#68) — 책꽂이에서 빠지고 주소로 들어가면 안내만 뜸
 
     **가리는 것은 책뿐**이다. 그 갈래를 이야기 쪽(`/s/번호`)에서 읽는 것은 그대로다 —
     문장과 책은 별개라는 결정과 같은 결 (D-19)
+
+    그 가지에 문장을 쓴 작가 **모두에게** 사유와 함께 알린다 (2026-12-13 PM 결정).
+    책 한 권은 여럿의 것이라 한 사람에게만 알릴 수가 없고, 책에는 자동 접힘이 없어
+    이 일은 **늘 사람이 한 일**이므로 사유가 늘 있다
     """
     found = _living_book(db, book_id)
     if found.hidden_at is not None:
         raise api_error(409, "ALREADY_IN_STATE", "이미 가린 책이에요")
     found.hidden_at = datetime.now(UTC)
+    _notify_book_hidden(db, found, reason, actor_id)
     report_service.mark_handled(db, Report.book_id, book_id)
     return book(db, book_id)
+
+
+def _notify_book_hidden(db: Session, found: Book, reason: str, actor_id: int | None) -> None:
+    """그 가지에 문장을 쓴 작가 모두에게 (한 사람에게는 한 줄)
+
+    명단은 펴내기 투표의 명단과 **같은 길**을 본다 (services/books.py의 `_roster_ids`) —
+    다만 이야기를 시작한 작가·관리자는 넣지 않는다. 가려진 것은 그 **가지**이고,
+    알림을 받을 까닭은 "내 문장이 거기 들어 있다"는 것이기 때문.
+    숨김(removed) 문장만 "쓴 적 없는 것"으로 본다 (가지 끝 알림과 같은 기준).
+
+    **누른 사람(운영자)은 건너뛴다.** 그 사람도 이 가지에 문장을 썼을 수 있는데, 방금 자기가
+    한 일을 자기에게 알릴 까닭이 없다. notify의 actor 걸러내기를 쓰지 않는 까닭은,
+    actor를 담으면 "누가 가렸는지"가 알림에 드러나기 때문 (신고 처리·이용 제한과 같은 규칙)
+    """
+    ending = db.get(Sentence, found.sentence_id)
+    writers = db.scalars(
+        select(Sentence.author_id)
+        .where(
+            Sentence.id.in_(branches.path_ids(found.sentence_id)),
+            Sentence.status != "removed",
+        )
+        .distinct()
+    ).all()
+    for user_id in sorted(writers):
+        if user_id == actor_id:
+            continue
+        # 가리키는 곳은 **가지의 끝 문장** — 책은 가려져 열 수 없지만 가지는 그대로 읽히므로
+        # (누가 눌렀는지는 담지 않는다: 신고 처리·이용 제한과 같다)
+        notifications.notify(
+            db,
+            user_id,
+            "book_hidden",
+            story_id=ending.story_id,
+            sentence_id=found.sentence_id,
+            reason=reason.strip(),
+        )
 
 
 def unhide_book(db: Session, book_id: int) -> BookDetail:
