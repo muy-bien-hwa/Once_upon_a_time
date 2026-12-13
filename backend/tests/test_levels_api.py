@@ -130,7 +130,7 @@ def test_a_writer_with_nothing_has_no_level(client, seed):
     assert summary["score"] == 0
     assert summary["level"] == 0
     assert summary["level_name"] is None
-    assert summary["level_label"] == "아직 레벨이 없어요"
+    assert summary["level_label"] == "아직 단계가 없어요"
 
 
 @pytest.fixture

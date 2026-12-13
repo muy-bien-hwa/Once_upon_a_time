@@ -141,7 +141,7 @@ def test_someone_who_only_talks_has_no_level_yet(client, make):
     found = posts_of(client, make["story"])[0]
 
     assert found["author_level_name"] is None
-    assert found["author_level_label"] == "아직 레벨이 없어요"
+    assert found["author_level_label"] == "아직 단계가 없어요"
 
 
 @contextmanager

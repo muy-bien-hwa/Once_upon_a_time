@@ -16,7 +16,7 @@ def test_no_level_until_the_first_sentence():
     assert levels.level_of(0) == 0
     assert levels.level_of(9) == 0
     assert levels.name_of(0) is None
-    assert levels.label_of(0) == "아직 레벨이 없어요"
+    assert levels.label_of(0) == "아직 단계가 없어요"
 
 
 def test_the_first_sentence_makes_level_one():

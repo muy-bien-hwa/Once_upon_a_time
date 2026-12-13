@@ -4,10 +4,10 @@ import { HotTopSentences, HotTopStories } from './HotTop.tsx'
 import HotTopAuthors from './HotTopAuthors.tsx'
 
 const PANES = [
-  { id: 'stories', label: 'Best 이야기' },
-  { id: 'sentences', label: 'Best 문장' },
+  { id: 'stories', label: '최고의 이야기' },
+  { id: 'sentences', label: '최고의 문장' },
   { id: 'record', label: '지금까지 기록' },
-  { id: 'authors', label: '작가 랭킹' },
+  { id: 'authors', label: '작가 순위' },
 ]
 const INTERVAL = 5_000
 

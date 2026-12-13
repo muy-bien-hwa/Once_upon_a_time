@@ -8,7 +8,7 @@ export type LevelFields = {
   level: number
   // 0단계(점수가 없을 때)만 null
   level_name: string | null
-  // 서버가 만들어 보내는 문구 ("「개」 단계" · 0단계는 "아직 레벨이 없어요")
+  // 서버가 만들어 보내는 문구 ("「개」 단계" · 0단계는 "아직 단계가 없어요")
   level_label: string
   // 지금 단계가 시작된 점수 — 진행 막대를 이 단계 안에서 그림
   level_score: number

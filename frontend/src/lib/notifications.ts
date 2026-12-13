@@ -11,7 +11,7 @@ export const GROUP_LABELS: Record<NotificationGroup, string> = {
   up: '추천',
   forum: '커뮤니티',
   report: '신고',
-  level: '레벨',
+  level: '단계',
 }
 
 // 거르개 버튼에 늘어놓는 순서 (서버가 설정을 보내는 순서와 같음)

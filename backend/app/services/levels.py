@@ -63,7 +63,7 @@ def name_of(level: int) -> str | None:
 def label_of(level: int) -> str:
     """화면에 적는 말. 홑낫표로 감싼다 — 「개」처럼 혼자 두면 뜻이 생기는 글자가 있어서 (D-100)"""
     name = name_of(level)
-    return "아직 레벨이 없어요" if name is None else f"「{name}」 단계"
+    return "아직 단계가 없어요" if name is None else f"「{name}」 단계"
 
 
 def next_score(level: int) -> int | None:

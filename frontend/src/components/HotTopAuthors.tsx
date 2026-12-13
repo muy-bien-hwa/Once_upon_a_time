@@ -14,7 +14,7 @@ const COLUMNS: {
   count: (author: TopAuthor) => string
 }[] = [
   // 레벨 열이 줄 세우는 수는 점수(문장 × 10 + 추천 × 1) → 등수의 근거가 보이게 점수를 적음
-  { key: 'by_level', label: '레벨', count: (author) => `${author.score}점` },
+  { key: 'by_level', label: '단계', count: (author) => `${author.score}점` },
   { key: 'by_ups', label: '받은 추천', count: (author) => `추천 ${author.received_up_count}` },
   { key: 'by_sentences', label: '쓴 문장', count: (author) => `문장 ${author.sentence_count}` },
 ]

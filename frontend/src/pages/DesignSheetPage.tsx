@@ -104,7 +104,7 @@ const LIBRARY_COLORS: Swatch[] = [
 ]
 
 const RULES = [
-  ['The One Green Rule', '색을 가진 것은 초록 하나뿐. 빨강은 경고, 금·은·동은 랭킹 전용'],
+  ['The One Green Rule', '색을 가진 것은 초록 하나뿐. 빨강은 경고, 금·은·동은 순위 전용'],
   ['The Faded Paper Rule', '바탕이 off-white여야 흰 카드가 종이 두 장으로 보인다. 둘 중 하나만 바꾸면 무너짐'],
   ['The One Faded Grey Rule', '흐린 글자색은 한 단계뿐. 더 낮추려면 색이 아니라 크기·굵기로'],
   ['The Other Room Rule', '짙은 나무색은 도서관 한 화면의 것'],
