@@ -80,7 +80,7 @@ export default function EndBranchButton({ sentence, storyCreator, locked = false
           </p>
         </ConfirmDialog>
 
-        {toggle.isError && <p className="mt-2 text-xs text-red-500">{toggle.error.message}</p>}
+        {toggle.isError && <p className="mt-2 text-xs text-down-600">{toggle.error.message}</p>}
       </>
     )
   }
@@ -118,7 +118,7 @@ export default function EndBranchButton({ sentence, storyCreator, locked = false
         </p>
       </ConfirmDialog>
 
-      {toggle.isError && <p className="mt-2 text-xs text-red-500">{toggle.error.message}</p>}
+      {toggle.isError && <p className="mt-2 text-xs text-down-600">{toggle.error.message}</p>}
     </>
   )
 }

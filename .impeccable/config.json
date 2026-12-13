@@ -1,0 +1,11 @@
+{
+  "detector": {
+    "ignoreRules": [
+      "cream-palette",
+      "nested-cards",
+      "repeating-stripes-gradient"
+    ],
+    "ignoreFiles": [],
+    "ignoreValues": []
+  }
+}

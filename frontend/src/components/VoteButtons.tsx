@@ -54,7 +54,7 @@ export default function VoteButtons({ sentence }: { sentence: Sentence }) {
         onPress={() => vote(-1)}
       />
       {notice && (
-        <span className="flex items-center gap-2 text-red-500">
+        <span className="flex items-center gap-2 text-down-600">
           {notice}
           {!me && <LoginButton small />}
         </span>

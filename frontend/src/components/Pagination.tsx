@@ -14,7 +14,7 @@ export default function Pagination({ page, totalPages, onChange, onDark = false 
 
   // 손가락으로 누르기 좋은 크기 (최소 44px)
   const base = 'min-h-11 min-w-11 rounded-lg px-3 text-sm'
-  const quiet = onDark ? 'text-library-dim hover:bg-white/10' : 'text-stone-600 hover:bg-stone-200'
+  const quiet = onDark ? 'text-library-ink hover:bg-white/10' : 'text-stone-600 hover:bg-stone-200'
   const arrow = `${base} ${quiet} disabled:opacity-30 disabled:hover:bg-transparent`
 
   return (

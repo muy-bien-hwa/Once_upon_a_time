@@ -199,7 +199,7 @@ export default function AdminPage() {
             />
             <span>되돌릴 수 없고 사본도 남지 않는다는 걸 알고 있어요.</span>
           </label>
-          {purge.isError && <p className="mt-2 text-red-500">{purge.error.message}</p>}
+          {purge.isError && <p className="mt-2 text-down-600">{purge.error.message}</p>}
         </ConfirmDialog>
       </div>
     </main>
@@ -278,7 +278,7 @@ function PileDetail({ pile }: { pile: ReportPile }) {
     return <div className="mx-4 mb-4 h-24 animate-pulse rounded-lg bg-stone-100" />
   }
   if (detail.isError) {
-    return <p className="px-4 pb-4 text-sm text-red-500">{detail.error.message}</p>
+    return <p className="px-4 pb-4 text-sm text-down-600">{detail.error.message}</p>
   }
 
   const found = detail.data
@@ -299,11 +299,11 @@ function PileDetail({ pile }: { pile: ReportPile }) {
         {found.reports.map((report, index) => (
           <li key={index} className="text-[13px] text-stone-600">
             <span className="font-medium">{report.reason_label}</span>
-            <span aria-hidden className="mx-1.5 text-stone-300">
+            <span aria-hidden className="mx-1.5 text-hairline">
               ·
             </span>
             {report.reporter_nickname}
-            <span aria-hidden className="mx-1.5 text-stone-300">
+            <span aria-hidden className="mx-1.5 text-hairline">
               ·
             </span>
             <span className="text-stone-400">{formatDate(report.created_at)}</span>
@@ -332,7 +332,7 @@ function PileDetail({ pile }: { pile: ReportPile }) {
           <SuspendButton userId={found.author_id} nickname={found.author_nickname} />
         </span>
       </div>
-      {act.isError && <p className="mt-2 text-sm text-red-500">{act.error.message}</p>}
+      {act.isError && <p className="mt-2 text-sm text-down-600">{act.error.message}</p>}
 
       <ConfirmDialog
         open={asking !== null}
@@ -440,7 +440,7 @@ function BookRow({ book }: { book: BookPile }) {
           거두기
         </button>
       </div>
-      {act.isError && <p className="mt-2 text-sm text-red-500">{act.error.message}</p>}
+      {act.isError && <p className="mt-2 text-sm text-down-600">{act.error.message}</p>}
 
       <ConfirmDialog
         open={asking !== null}

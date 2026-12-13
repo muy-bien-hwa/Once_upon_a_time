@@ -50,7 +50,7 @@ export default function PinButton({ post }: { post: Post }) {
         </p>
       </ConfirmDialog>
 
-      {press.isError && <span className="text-sm text-red-500">{press.error.message}</span>}
+      {press.isError && <span className="text-sm text-down-600">{press.error.message}</span>}
     </>
   )
 }

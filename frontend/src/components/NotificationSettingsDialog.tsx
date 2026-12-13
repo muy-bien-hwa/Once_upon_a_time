@@ -85,7 +85,7 @@ export default function NotificationSettingsDialog({ onClose }: { onClose: () =>
         {settings.isPending ? (
           <div className="h-48 animate-pulse rounded-lg bg-stone-100" />
         ) : settings.isError ? (
-          <p className="py-6 text-center text-sm text-red-500">{settings.error.message}</p>
+          <p className="py-6 text-center text-sm text-down-600">{settings.error.message}</p>
         ) : (
           <ul>
             {settings.data.items.map((item, index) => (
@@ -110,7 +110,7 @@ export default function NotificationSettingsDialog({ onClose }: { onClose: () =>
             ))}
           </ul>
         )}
-        {save.isError && <p className="mt-3 text-sm text-red-500">{save.error.message}</p>}
+        {save.isError && <p className="mt-3 text-sm text-down-600">{save.error.message}</p>}
       </div>
     </dialog>
   )

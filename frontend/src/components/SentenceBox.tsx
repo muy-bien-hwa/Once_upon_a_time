@@ -34,11 +34,14 @@ export default function SentenceBox({ sentence }: { sentence: Sentence }) {
               <VoteButtons sentence={sentence} />
             ) : (
               // 접힘·삭제된 문장에는 투표할 수 없음 (D-82)
+              // 흐리게(opacity) 지우지 않는다 — 1.8:1까지 떨어지는 데다, 이 숫자는
+              // 그 문장이 사라지기 전에 어떻게 받아들여졌는지를 남기는 유일한 기록이다.
+              // 누를 수 없다는 것은 색이 아니라 **모양**이 말한다 (단추가 아니라 그냥 글자)
               <>
-                <span className="inline-flex items-center gap-1 opacity-40">
+                <span className="inline-flex items-center gap-1">
                   <CaretUp /> {sentence.up_count}
                 </span>
-                <span className="inline-flex items-center gap-1 opacity-40">
+                <span className="inline-flex items-center gap-1">
                   <CaretDown /> {sentence.down_count}
                 </span>
               </>

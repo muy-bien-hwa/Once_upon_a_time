@@ -130,7 +130,7 @@ export default function NotificationsPage() {
         </div>
       </header>
       {unread > 0 && <p className="mt-1 text-sm text-stone-500">안 읽은 알림 {unread}개</p>}
-      {readAll.isError && <p className="mt-1 text-sm text-red-500">{readAll.error.message}</p>}
+      {readAll.isError && <p className="mt-1 text-sm text-down-600">{readAll.error.message}</p>}
 
       <div className="mt-4 flex flex-wrap gap-1.5">
         {FILTERS.map((option) => (

@@ -88,7 +88,7 @@ export default function NewPostPage() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="예) 고양이 장면이 제일 좋았어요"
-                className="w-full text-lg text-stone-800 outline-none placeholder:text-stone-300"
+                className="w-full text-lg text-stone-800 outline-none placeholder:text-stone-500"
               />
             </Field>
 
@@ -99,12 +99,12 @@ export default function NewPostPage() {
                   onChange={(event) => setBody(event.target.value)}
                   rows={10}
                   placeholder="어떤 점이 좋았는지, 다음 이야기를 어떻게 이어 가면 좋을지 자유롭게 써 주세요."
-                  className="w-full resize-y text-[15px] leading-relaxed text-stone-800 outline-none placeholder:text-stone-300"
+                  className="w-full resize-y text-[15px] leading-relaxed text-stone-800 outline-none placeholder:text-stone-500"
                 />
               </Field>
             </div>
 
-            {write.isError && <p className="mt-4 text-sm text-red-500">{write.error.message}</p>}
+            {write.isError && <p className="mt-4 text-sm text-down-600">{write.error.message}</p>}
 
             <div className="mt-6 flex justify-end gap-2">
               <Link
@@ -157,7 +157,7 @@ function Field({
     <label className="block">
       <span className="flex items-center gap-2 text-sm text-stone-500">
         {label}
-        <span className={`ml-auto ${length > max ? 'text-red-500' : 'text-stone-400'}`}>
+        <span className={`ml-auto ${length > max ? 'text-down-600' : 'text-stone-400'}`}>
           {length}/{max}
         </span>
       </span>

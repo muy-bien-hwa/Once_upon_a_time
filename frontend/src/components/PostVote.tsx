@@ -41,7 +41,7 @@ export default function PostVote({ post }: { post: PostSummary }) {
 
       {notice && (
         // 글 줄 전체가 링크라 안내는 위에 띄움 (줄 높이가 변하지 않게)
-        <div className="absolute top-full left-0 z-20 mt-1 w-max max-w-[16rem] rounded-lg bg-white px-3 py-2 text-xs text-red-600 shadow-paper-lift ring-1 ring-stone-200">
+        <div className="absolute top-full left-0 z-20 mt-1 w-max max-w-[16rem] rounded-lg bg-white px-3 py-2 text-xs text-down-600 shadow-paper-lift ring-1 ring-stone-200">
           {notice}
         </div>
       )}
@@ -75,7 +75,7 @@ function Arrow({
         onPress()
       }}
       className={`rounded px-1 text-[13px] transition hover:bg-stone-100 disabled:opacity-50 ${
-        active ? (label === '추천' ? 'text-brand-600' : 'text-down-600') : 'text-stone-300'
+        active ? (label === '추천' ? 'text-brand-600' : 'text-down-600') : 'text-stone-500'
       }`}
     >
       <span className="flex justify-center">{mark}</span>

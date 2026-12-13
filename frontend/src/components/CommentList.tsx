@@ -42,7 +42,7 @@ export default function CommentList({ postId, items, canReply = true }: Props) {
 
           {repliesOf(root.id).map((reply) => (
             <div key={reply.id} className="mt-3 flex gap-2 pl-3 sm:pl-6">
-              <span aria-hidden className="text-stone-300">
+              <span aria-hidden>
                 ㄴ
               </span>
               <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ function CommentRow({
           name={comment.author_level_name}
           label={comment.author_level_label}
         />
-        <span aria-hidden className="text-stone-300">
+        <span aria-hidden>
           ·
         </span>
         <time dateTime={comment.created_at} title={formatDate(comment.created_at)}>
@@ -151,7 +151,7 @@ function CommentRow({
         />
       </p>
 
-      {remove.isError && <p className="mt-1 text-[13px] text-red-500">{remove.error.message}</p>}
+      {remove.isError && <p className="mt-1 text-[13px] text-down-600">{remove.error.message}</p>}
 
       {open && (
         <CommentInput

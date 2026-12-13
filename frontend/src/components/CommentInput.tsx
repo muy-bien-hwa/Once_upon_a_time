@@ -59,10 +59,10 @@ export default function CommentInput({ postId, parentId, replyTo, onDone }: Prop
         className="w-full rounded-lg border border-stone-200 p-3 text-[15px] text-stone-800 outline-none focus:border-brand-600"
       />
       <div className="mt-2 flex items-center gap-2 text-sm">
-        <span className={length > MAX ? 'text-red-500' : 'text-stone-400'}>
+        <span className={length > MAX ? 'text-down-600' : 'text-stone-400'}>
           {[...text].length}/{MAX}
         </span>
-        {write.isError && <span className="text-red-500">{write.error.message}</span>}
+        {write.isError && <span className="text-down-600">{write.error.message}</span>}
         {onDone && (
           <button
             type="button"

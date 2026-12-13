@@ -21,6 +21,8 @@ import NotificationsPage from './pages/NotificationsPage.tsx'
 import ScoreHistoryPage from './pages/ScoreHistoryPage.tsx'
 import SentenceReadPage from './pages/SentenceReadPage.tsx'
 import StoryListPage from './pages/StoryListPage.tsx'
+// 개발할 때만 쓰는 화면 (아래 /design 주석 참고) — 운영 묶음에는 들어가지 않는다
+import DesignSheetPage from './pages/DesignSheetPage.tsx'
 
 // 주소(URL)마다 보여줄 화면을 정함 (라우팅)
 export default function App() {
@@ -48,6 +50,11 @@ export default function App() {
         <Route path="/u/:nickname" element={<AuthorPage />} />
         {/* 단계 사다리 — 로그인하지 않아도 볼 수 있음 */}
         <Route path="/levels" element={<LevelsPage />} />
+        {/* 디자인 체계 한 장 보기 — **개발할 때만** 열린다 (PM 지시 2026-12-13).
+            import.meta.env.DEV는 빌드할 때 false로 박히므로 이 줄이 죽은 코드가 되고,
+            DesignSheetPage를 아무도 안 쓰게 되어 운영 묶음에서 통째로 빠진다
+            → 운영 서버에서 /design은 그냥 없는 주소(404 화면)가 된다 */}
+        {import.meta.env.DEV && <Route path="/design" element={<DesignSheetPage />} />}
         <Route path="/terms" element={<LegalPage doc={TERMS} />} />
         <Route path="/policy" element={<LegalPage doc={OPERATION} />} />
         <Route path="/privacy" element={<LegalPage doc={PRIVACY} />} />

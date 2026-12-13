@@ -15,11 +15,11 @@ export function VoteTally({ proposal }: { proposal: BookProposal }) {
   return (
     <p className="text-[13px] text-stone-600 tabular-nums">
       <span className="font-semibold text-brand-700">찬성 {proposal.yes_count}</span>
-      <span aria-hidden className="mx-1.5 text-stone-300">
+      <span aria-hidden className="mx-1.5">
         ·
       </span>
       <span className="font-semibold text-down-600">반대 {proposal.no_count}</span>
-      <span aria-hidden className="mx-1.5 text-stone-300">
+      <span aria-hidden className="mx-1.5">
         ·
       </span>
       <span className="text-stone-500">아직 안 누름 {waiting}</span>
@@ -92,7 +92,7 @@ export function BallotButtons({ proposal }: { proposal: BookProposal }) {
           <span className="text-xs text-stone-500">아직 누르지 않았어요</span>
         )}
       </div>
-      {cast.isError && <p className="mt-1 text-xs text-red-500">{cast.error.message}</p>}
+      {cast.isError && <p className="mt-1 text-xs text-down-600">{cast.error.message}</p>}
     </div>
   )
 }

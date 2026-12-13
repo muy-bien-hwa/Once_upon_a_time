@@ -68,7 +68,7 @@ export default function NicknamePage() {
             <label className="block">
               <span className="flex items-center gap-2 text-sm text-stone-500">
                 닉네임
-                <span className={`ml-auto ${length > MAX ? 'text-red-500' : 'text-stone-400'}`}>
+                <span className={`ml-auto ${length > MAX ? 'text-down-600' : 'text-stone-400'}`}>
                   {[...nickname].length}/{MAX}
                 </span>
               </span>
@@ -78,11 +78,11 @@ export default function NicknamePage() {
                 value={nickname}
                 onChange={(event) => setValue(event.target.value)}
                 placeholder={me.nickname ?? '예) 밤의작가'}
-                className="mt-1 w-full border-b border-stone-200 pb-2 text-lg text-stone-800 outline-none placeholder:text-stone-300 focus:border-brand-600"
+                className="mt-1 w-full border-b border-stone-200 pb-2 text-lg text-stone-800 outline-none placeholder:text-stone-500 focus:border-brand-600"
               />
             </label>
 
-            {save.isError && <p className="mt-4 text-sm text-red-500">{save.error.message}</p>}
+            {save.isError && <p className="mt-4 text-sm text-down-600">{save.error.message}</p>}
 
             <div className="mt-6 flex justify-end gap-2">
               <Link to="/" className="btn btn-tag">

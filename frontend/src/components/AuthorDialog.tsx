@@ -77,7 +77,7 @@ export default function AuthorDialog({ nickname, onClose }: Props) {
         <div className="mt-4 h-24 animate-pulse rounded-lg bg-stone-100" />
       ) : author.isError ? (
         // 없는 작가는 고장이 아니라 그냥 없는 것 → 빨간 글씨는 진짜 실패에만
-        <p className={`py-6 text-center text-sm ${gone ? 'text-stone-500' : 'text-red-500'}`}>
+        <p className={`py-6 text-center text-sm ${gone ? 'text-stone-500' : 'text-down-600'}`}>
           {gone ? '없는 작가예요.' : author.error.message}
         </p>
       ) : (

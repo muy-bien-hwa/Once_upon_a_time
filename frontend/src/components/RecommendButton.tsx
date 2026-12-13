@@ -54,7 +54,7 @@ export default function RecommendButton({ story }: { story: Story }) {
 
       {notice && (
         // 카드 높이가 변하지 않도록 버튼 위에 띄움
-        <div className="absolute right-0 bottom-full mb-2 flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-xs text-red-600 shadow-paper-lift ring-1 ring-stone-200">
+        <div className="absolute right-0 bottom-full mb-2 flex items-center gap-2 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-xs text-down-600 shadow-paper-lift ring-1 ring-stone-200">
           {notice}
           {!me && <LoginButton small />}
         </div>

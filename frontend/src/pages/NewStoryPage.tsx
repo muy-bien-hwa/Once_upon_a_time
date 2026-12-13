@@ -71,7 +71,7 @@ export default function NewStoryPage() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="예) 말하는 고양이"
-              className="w-full text-lg text-stone-800 outline-none placeholder:text-stone-300"
+              className="w-full text-lg text-stone-800 outline-none placeholder:text-stone-500"
             />
           </Field>
 
@@ -82,12 +82,12 @@ export default function NewStoryPage() {
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
                 placeholder="예) 옛날 옛적에 산골 마을에 말하는 고양이가 살았다."
-                className="w-full font-serif text-sentence text-stone-800 outline-none placeholder:text-stone-300"
+                className="w-full font-serif text-sentence text-stone-800 outline-none placeholder:text-stone-500"
               />
             </Field>
           </div>
 
-          {create.isError && <p className="mt-4 text-sm text-red-500">{create.error.message}</p>}
+          {create.isError && <p className="mt-4 text-sm text-down-600">{create.error.message}</p>}
 
           <div className="mt-6 flex justify-end gap-2">
             <Link to="/" className="btn btn-tag">
@@ -140,7 +140,7 @@ function Field({
     <label className="block">
       <span className="flex items-center gap-2 text-sm text-stone-500">
         {label}
-        <span className={`ml-auto ${length > max ? 'text-red-500' : 'text-stone-400'}`}>
+        <span className={`ml-auto ${length > max ? 'text-down-600' : 'text-stone-400'}`}>
           {length}/{max}
         </span>
       </span>

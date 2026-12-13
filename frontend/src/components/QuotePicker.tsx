@@ -91,7 +91,7 @@ export default function QuotePicker({ storyId, value, onChange }: Props) {
             if (event.key === 'Escape') close()
           }}
           placeholder="인용할 문장에 들어 있는 낱말 (예: 고양이)"
-          className="min-w-0 flex-1 text-[15px] text-stone-800 outline-none placeholder:text-stone-300"
+          className="min-w-0 flex-1 text-[15px] text-stone-800 outline-none placeholder:text-stone-500"
         />
         <button
           type="button"
@@ -103,7 +103,7 @@ export default function QuotePicker({ storyId, value, onChange }: Props) {
       </div>
 
       {search.isError ? (
-        <p className="mt-3 text-sm text-red-500">{search.error.message}</p>
+        <p className="mt-3 text-sm text-down-600">{search.error.message}</p>
       ) : items.length > 0 ? (
         // 더 보기로 목록이 길어져도 제목·내용 칸이 화면 밖으로 밀려나지 않게, 이 안에서만 굴림
         <div className="mt-3 max-h-96 overflow-y-auto border-t border-stone-100">

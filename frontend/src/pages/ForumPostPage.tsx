@@ -95,7 +95,7 @@ export default function ForumPostPage() {
                   <PostVote post={post!} />
                 ) : (
                   // 접힌 글에는 투표할 수 없음 (D-82)
-                  <div className="flex w-9 shrink-0 flex-col items-center text-[13px] text-stone-300">
+                  <div className="flex w-9 shrink-0 flex-col items-center text-[13px] text-stone-500">
                     <CaretUp />
                     <span className="tabular-nums">{post!.up_count - post!.down_count}</span>
                     <CaretDown />
@@ -129,7 +129,7 @@ export default function ForumPostPage() {
                             label={post!.author_level_label}
                           />
                         )}
-                        <span aria-hidden className="text-stone-300">
+                        <span aria-hidden>
                           ·
                         </span>
                       </>
@@ -179,7 +179,7 @@ export default function ForumPostPage() {
                   </button>
                 )}
                 {remove.isError && (
-                  <span className="text-sm text-red-500">{remove.error.message}</span>
+                  <span className="text-sm text-down-600">{remove.error.message}</span>
                 )}
               </div>
             </article>

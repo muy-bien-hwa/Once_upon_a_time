@@ -13,33 +13,52 @@
   --text-sentence--line-height: 1.8;
   --text-sentence--letter-spacing: -0.003em;
 
+  /* 흐린 글자색 (D-106) — Tailwind 기본 stone-400·stone-500은 off-white 종이 위에서 2.4:1·4.4:1이라
+     WCAG AA(4.5:1)에 못 미쳤다. 바탕이 밝은 종이라 AA를 지키면서 쓸 수 있는 흐린 회색은 한 단계뿐 →
+     두 이름을 같은 값으로 모았다. 더 흐리게 보이고 싶을 때는 색이 아니라 크기·굵기로 낮춘다.
+     #6d6560 : off-white 종이 5.19 · 흰 카드 5.71 · stone-200(토글 바탕) 4.54 */
+  --color-stone-400: #6d6560;
+  --color-stone-500: #6d6560;
+
+  /* 옛 stone-400(#a6a09b)은 **글자로는** 못 쓰지만 종이 위 얕은 구분선으로는 꼭 맞는 값이라
+     장식 전용 이름으로 남겼다. 선·점 같은 꾸밈에만 쓴다 — 여기에 글자를 올리면 2.4:1이 된다 */
+  --color-hairline: #a6a09b;
+
   /* 포인트 색: 차분한 초록 (버튼, 지금 위치, 기록 숫자 등에만 씀) */
-  --color-brand-50: #eef6f1;
-  --color-brand-100: #d7eade;
-  --color-brand-600: #2f7d5a;
-  --color-brand-700: #256448;
+  --color-brand-50: #edf3ef;
+  --color-brand-100: #d7e4dc;
+  --color-brand-600: #1f6b3a;
+  --color-brand-700: #185530;
 
   /* 비추천 강조 색: 추천(초록)과 구분되는 벽돌빛 빨강 */
   --color-down-600: #b4453c;
 
-  /* Hot Top 1·2·3 메달 색 (금·은·동) — 종이 배경에서도 읽히도록 조금 어둡게 */
-  --color-medal-gold: #a97d18;
-  --color-medal-silver: #767c83;
+  /* Hot Top 1·2·3 메달 색 (금·은·동) — 등수는 16px 굵은 글씨라 "큰 글자" 완화를 못 받는다.
+     종이 위에서 셋 다 4.5:1을 넘기는 값: 금 4.63 · 은 4.60 · 동 4.57 (D-106) */
+  --color-medal-gold: #8d6814;
+  --color-medal-silver: #6a6f76;
   --color-medal-bronze: #96643a;
 
   /* 종이 색 배경 (흰 카드가 떠 보이도록) */
-  --color-paper: #f7f4ee;
+  --color-paper: #f4f4f4;
 
   /* 도서관 — 종이 색 화면에서 **문을 열고 들어가는** 곳이라 색을 아주 다르게 둠 (PM 지시 2026-12-07)
-     나무와 어두운 방: 바탕 두 겹(벽·뒤판) + 널빤지 세 단계(위·면·아래)로 두께를 냄 */
+     나무와 어두운 방: 바탕 두 겹(벽·뒤판) + 널빤지 네 단계(윗면·위·면·아래)로 두께를 냄 */
   --color-library: #2b1f18;
   --color-library-wall: #3a2a20;
+  /* 책꽂이 뒤판 — 벽보다 한 단계 더 어둡다 (속이 패여 보이게) */
+  --color-library-back: #1d140f;
   --color-shelf: #6d4a32;
+  /* 널빤지 윗면 — 위에서 내려오는 빛을 정면으로 받는 유일한 면 (PM 지시 2026-12-10) */
+  --color-shelf-top: #a37a54;
   --color-shelf-light: #8d6344;
   --color-shelf-dark: #432d1f;
-  /* 어두운 나무 위에서 읽히는 글자색 (종이 색 화면의 stone-800·stone-500에 해당) */
+  /* 어두운 나무 위에서 읽히는 글자색.
+     흐린 먹(#c3ad92)은 조명을 넣으면서 뺐다 (PM 지시 2026-12-10): 빛이 닿은 벽(#6a5c4d) 위에서
+     3.4:1까지 떨어져 어디에 놓이느냐에 따라 기준을 넘었다 말았다 한다. 종이 화면이 흐린 회색을
+     한 단계로 모은 것과 같은 길 — 어두운 방의 글자색도 **한 가지**이고, 덜 중요하다는 말은
+     크기·굵기로 한다 (The Dim-By-Size Rule) */
   --color-library-ink: #f1e6d4;
-  --color-library-dim: #c3ad92;
 
   /* 종이처럼 아래로만 떨어지는 얕은 그림자 */
   --shadow-paper:
@@ -62,8 +81,19 @@
 }
 
 :root {
-  --btn-paper: #ebe5d8;
-  --btn-paper-hover: #dfd8c8;
+  /* 윗머리 바랜 자국의 색 — 옛 종이의 노란 기운 */
+  --paper-wash: rgba(214, 183, 106, 0.1);
+  --paper-wash-edge: rgba(214, 183, 106, 0.06);
+
+  /* 도서관 조명 (PM 지시 2026-12-10) — 천장에서 아래로 내려오는 빛 한 줄기.
+     세기는 여기 세 값으로만 조절한다. 지금 값에서 빛이 가장 센 자리의 벽은 #755f45,
+     그 위의 도서관 먹(#f1e6d4)이 4.9:1 — 글자가 올라갈 수 있는 한계가 이 값을 정했다 */
+  --library-lamp: rgba(255, 214, 154, 0.26);
+  --library-glow: rgba(255, 214, 154, 0.12);
+  --library-floor: rgba(0, 0, 0, 0.5);
+
+  --btn-paper: #e5e5e5;
+  --btn-paper-hover: #d8d8d8;
   --btn-ink: #44403c;
   --btn-ink-hover: #1c1917;
 }
@@ -226,7 +256,9 @@
   }
   .btn-quiet {
     background-color: transparent;
-    color: #a8a29e;
+    /* 누를 수 있는 단추라 연하게 두더라도 AA(4.5:1)를 지켜야 한다.
+       토큰을 그대로 쓴다 → 흐린 회색을 고치면 여기도 따라온다 (D-106) */
+    color: var(--color-stone-500);
     clip-path: none;
   }
   .btn-quiet:hover {
@@ -254,6 +286,47 @@ body {
     transparent 1px,
     transparent 4px
   );
+}
+
+/* 윗머리에 남긴 바랜 자국 (PM 지시 2026-12-10) — 바탕은 중성 off-white로 가되, 옛 미색 종이의
+   노란 기운을 첫 화면 위쪽에만 얼룩처럼 남긴다. 세기는 --paper-wash 한 곳에서 조절한다.
+
+   body가 아니라 여기 거는 까닭: 종이 쪽들은 저마다 <main class="bg-paper">로 바탕을 한 번 더
+   칠하기 때문에 body에 걸면 그 위에 덮여 안 보인다. main에 걸면 도서관(어두운 방)은 bg-paper를
+   쓰지 않으므로 저절로 빠진다 — 그 방은 다른 방이어야 한다는 규칙과도 맞는다.
+   vh로 재므로 첫 화면 높이만큼만 퍼지고, 스크롤을 내리면 사라진다 */
+main.bg-paper {
+  background-image:
+    radial-gradient(130% 62vh at 50% 0, var(--paper-wash), transparent 72%),
+    radial-gradient(70% 46vh at 100% 0, var(--paper-wash-edge), transparent 74%);
+}
+
+/* ── 도서관의 조명 (PM 지시 2026-12-10) ──
+   천장에서 아래로 빛이 내려온다. 두 겹이다:
+   - 벽 바탕에 깐 것 = 둘레로 번지는 빛(위)과 빛이 닿지 않는 아래쪽(어두워짐)
+   - ::before = 빛줄기 자체. 위가 좁고 아래로 퍼지는 사다리꼴을 흐리게 번지게 해서 만든다
+   두 겹이 가장 많이 겹치는 자리의 불투명도는 1-(1-0.26)(1-0.12) = 0.35 → 벽이 #755f45까지
+   밝아진다. 글자(도서관 먹)가 거기서도 4.9:1이라 이 선에서 멈췄다 */
+main.bg-library {
+  position: relative;
+  /* 빛줄기의 번짐이 화면 밖으로 새지 않게. clip은 스크롤 칸을 만들지 않아 고정 요소에 영향이 없다 */
+  overflow: clip;
+  background-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 26vh, var(--library-floor) 105vh),
+    radial-gradient(150% 74vh at 50% -6vh, var(--library-glow), transparent 68%);
+}
+
+main.bg-library::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 78vh;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--library-lamp), transparent 88%);
+  /* 위가 좁고(34~66%) 아래로 벌어지는 빛줄기. 자른 모서리가 그대로 보이면 빛이 아니라
+     "회색 삼각형"이 되므로 크게 번지게 한다 */
+  clip-path: polygon(34% 0, 66% 0, 114% 100%, -14% 100%);
+  filter: blur(80px);
 }
 
 /* 책 느낌 1: 화면 오른쪽 끝에 책장이 겹친 단면 (장식 — 클릭은 통과) */
@@ -304,6 +377,99 @@ body::after {
       transparent 100%
     );
   }
+}
+
+/* 책 느낌 3: 도서관에서 펴 든 책 한 권 (PM 지시 2026-12-10)
+   흰 종이 한 장이 아니라 **묶인 쪽 더미**로 보이게 한다 — 왼쪽은 제본된 접힌 자국, 오른쪽은
+   쪽 단면(화면 끝의 책장 단면과 같은 무늬), 아래·오른쪽으로 네 장이 조금씩 비어져 나와 있다.
+   종이 색은 늘 쓰던 흰 종이 그대로다. 위에서 내려오는 조명은 두 가지로만 적었다 —
+   윗머리의 따뜻한 얼룩(--paper-wash)과 **아래로 갈수록 지는 그늘**. 그늘은 바탕을 어둡게
+   하므로 글자 대비는 오히려 올라간다 → 이 위에서 새로 잴 것이 없다 */
+/* ── 펴 든 책 (PM 레퍼런스 2026-12-11) ──
+   레퍼런스대로 **표지가 쪽을 둘러싼** 모양으로 그린다: 바깥 .book-cover가 표지,
+   그 안에 .book-leaf가 쪽. 표지가 사방으로 조금씩 비어져 나오고 왼쪽이 책등이다.
+   색은 그 책이 책꽂이에서 입고 있던 색 그대로 (--book-cover / --book-deep를 화면에서 넣어 줌)
+   → 뽑아 든 책이 꽂혀 있던 책과 같은 책임을 색이 말해 준다.
+   평면 그림체라 결·번짐을 쓰지 않는다. 방 전체에 지는 그림자 하나만 남긴다 */
+.book-cover {
+  position: relative;
+  background-color: var(--book-cover, #cf5f4e);
+  /* 제본된 쪽(왼쪽)은 각지고, 손으로 넘기는 쪽(오른쪽)만 둥글다 */
+  border-radius: 3px 14px 14px 3px;
+  /* 왼쪽은 책등 자리, 아래·오른쪽은 쪽 더미가 들어갈 자리 */
+  padding: 10px 15px 23px 22px;
+  box-shadow: 0 24px 40px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* 책등 — 표지보다 짙고, 위아래에 금박 줄이 두 겹씩 (레퍼런스 1번 그림) */
+.book-cover::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22px;
+  pointer-events: none;
+  border-radius: 3px 0 0 3px;
+  background-color: var(--book-deep, #683027);
+  background-image:
+    repeating-linear-gradient(to bottom, rgba(255, 219, 150, 0.5) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(to bottom, rgba(255, 219, 150, 0.5) 0 2px, transparent 2px 6px);
+  background-size:
+    100% 10px,
+    100% 10px;
+  background-position:
+    0 18px,
+    0 calc(100% - 28px);
+  background-repeat: no-repeat;
+}
+
+.book-leaf {
+  position: relative;
+  background-color: #ffffff;
+  /* 윗머리의 바랜 자국만 남김 — 나머지 음영은 평면 그림체에 맞게 뺐다 */
+  background-image: radial-gradient(120% 30rem at 50% 0, var(--paper-wash), transparent 68%);
+  border-radius: 1px 6px 6px 1px;
+  /* 쪽 더미 — 번지지 않는 평면 계단 네 칸 (표지 안쪽 여백에 들어간다) */
+  box-shadow:
+    2px 3px 0 0 #faf8f3,
+    3px 6px 0 0 #efece2,
+    5px 9px 0 0 #e1ddd1,
+    6px 12px 0 0 #d3cec0;
+}
+
+/* 왼쪽 = 제본된 안쪽 — 쪽이 등으로 말려 들어가는 자리에 접힌 선 한 줄 */
+.book-leaf::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  pointer-events: none;
+  border-radius: 1px 0 0 1px;
+  background:
+    linear-gradient(to right, rgba(68, 64, 60, 0.06) 0 16px, transparent 16px),
+    linear-gradient(to right, rgba(120, 113, 108, 0.5) 0 1px, transparent 1px);
+}
+
+/* 오른쪽 = 쪽 단면 (레퍼런스의 쪽 더미에 그어진 줄) */
+.book-leaf::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 0;
+  bottom: 5px;
+  width: 8px;
+  pointer-events: none;
+  border-radius: 0 6px 6px 0;
+  background: repeating-linear-gradient(
+    to left,
+    #ffffff 0px,
+    #ffffff 2px,
+    rgba(120, 113, 108, 0.3) 2px,
+    rgba(120, 113, 108, 0.3) 3px
+  );
 }
 
 /* 키보드로 이동할 때 지금 위치가 보이도록 */
@@ -399,13 +565,23 @@ body::after {
   }
 }
 
-/* 고대비 설정에서는 장식(책장·종이 결) 제거 */
+/* 고대비 설정에서는 장식(책장·종이 결·얼룩·조명) 제거 — 바탕을 한 가지 색으로 되돌린다 */
 @media (prefers-contrast: more) {
   body {
     background-image: none;
   }
 
-  body::after {
+  body::after,
+  main.bg-library::before,
+  .book-cover::before,
+  .book-leaf::before,
+  .book-leaf::after {
     display: none;
+  }
+
+  main.bg-paper,
+  main.bg-library,
+  .book-leaf {
+    background-image: none;
   }
 }
