@@ -75,7 +75,7 @@ def check_new_post(db: Session, user: User) -> None:
         raise api_error(
             429,
             "DAILY_POST_LIMIT",
-            f"커뮤니티 글은 하루 {POSTS_PER_DAY}개까지 쓸 수 있어요. 내일 다시 써 주세요",
+            f"소통 공간의 글은 하루 {POSTS_PER_DAY}개까지 쓸 수 있어요. 내일 다시 써 주세요",
         )
 
 

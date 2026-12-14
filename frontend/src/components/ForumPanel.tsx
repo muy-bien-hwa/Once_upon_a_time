@@ -13,7 +13,7 @@ const SORTS: { value: PostSort; label: string }[] = [
 ]
 const SIZE = 20
 
-// 이야기(스토리)별 커뮤니티 글 목록 (F-17·D-91)
+// 이야기(스토리)별 소통 공간의 글 목록 (F-17·D-91)
 // 읽기 화면의 오른쪽 칸으로 들어감 (2026-11-26) → 맨 위 제목·탭은 여기서 그리지 않음
 // 주소에 정렬·페이지를 담아 공유·뒤로 가기가 그대로 되게 함
 export default function ForumPanel({ storyId, from }: { storyId: number; from?: number }) {

@@ -53,7 +53,7 @@ def search_sentences(
     q: Annotated[str, Query(min_length=1, max_length=100)],
     page: Annotated[int, Query(ge=1)] = 1,
 ) -> QuoteCandidateListOut:
-    """그 이야기 안에서 문장 찾기 — 커뮤니티 글쓰기에서 인용할 문장을 고를 때 (#38, D-102)"""
+    """그 이야기 안에서 문장 찾기 — 소통 공간의 글쓰기에서 인용할 문장을 고를 때 (#38, D-102)"""
     story_service.find_visible_story(db, story_id)
     return sentence_service.search_for_quote(db, story_id, q, page)
 

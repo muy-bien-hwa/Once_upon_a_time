@@ -80,7 +80,7 @@ KINDS: dict[str, Kind] = {
     # 모집이 끝났다 (채워졌거나 빈자리로 남았다) → 가리키는 것은 **관리자 봇의 결과 글**
     "fill_decided": Kind("sentence", True),
     "sentence_up": Kind("up", True),
-    # 커뮤니티 글 추천은 조용히 — 원하는 사람만 켠다 (D-104)
+    # 소통 공간의 글 추천은 조용히 — 원하는 사람만 켠다 (D-104)
     "post_up": Kind("up", False),
     "post_comment": Kind("forum", True),
     "comment_reply": Kind("forum", True),

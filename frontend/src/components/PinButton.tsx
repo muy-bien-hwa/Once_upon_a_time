@@ -46,7 +46,7 @@ export default function PinButton({ post }: { post: Post }) {
         <p className="text-stone-600">
           {pinned
             ? '목록 맨 위에서 내려오고, 보통 글처럼 정렬됩니다.'
-            : '커뮤니티 목록 맨 위에 올라갑니다. 고정은 이야기당 2개까지예요.'}
+            : '소통 공간의 글 목록 맨 위에 올라갑니다. 고정은 이야기당 2개까지예요.'}
         </p>
       </ConfirmDialog>
 

@@ -11,7 +11,7 @@ import { useMe } from '../lib/useMe.ts'
 const TITLE_MAX = 100
 const BODY_MAX = 5000
 
-// 커뮤니티 글쓰기 (F-17·D-91)
+// 소통 공간의 글쓰기 (F-17·D-91)
 // 인용할 문장은 이 화면에서 낱말로 찾아 고름 (D-102 — 읽기 화면의 [글쓰기] 버튼은 없앰)
 export default function NewPostPage() {
   const { storyId } = useParams()
@@ -62,11 +62,11 @@ export default function NewPostPage() {
           to={`/stories/${id}/forum`}
           className="btn btn-nav"
         >
-          커뮤니티
+          소통 공간
         </Link>
         <h1 className="mt-3 font-serif text-2xl font-semibold text-stone-900">글쓰기</h1>
         <p className="mt-1 text-sm text-stone-500">
-          {storyQuery.data?.title ?? '…'} 커뮤니티에 올라갑니다. 글은 나중에 고칠 수 없어요.
+          {storyQuery.data?.title ?? '…'}의 소통 공간에 올라갑니다. 글은 나중에 고칠 수 없어요.
         </p>
 
         {!me || !me.nickname ? (

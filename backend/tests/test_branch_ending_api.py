@@ -138,7 +138,7 @@ def test_a_third_party_cannot_mark_it(client, acting, branch):
 
 
 def test_a_story_manager_cannot_mark_it(client, db_conn, acting, branch):
-    """관리자가 하는 일은 커뮤니티 글 고정·해제뿐이다 (D-91) — 이야기를 끝내는 권한이 아니다"""
+    """관리자가 하는 일은 소통 공간의 글 고정·해제뿐이다 (D-91) — 이야기를 끝내는 권한이 아니다"""
     boss = branch["person"]("관리자이")
     branch["write"](boss, branch["root"], "관리자도 한 문장 썼다.", 1)
     db_conn.execute(MAKE_MANAGER, {"story": branch["story"], "user": boss})

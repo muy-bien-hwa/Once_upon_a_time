@@ -28,7 +28,7 @@ const MAP_PANE =
 // ④ 골라 읽기 = 공유 주소 (/s/문장번호)
 // 한 틀 · 두 칸 · 세 탭 (2026-11-26)
 // - 왼쪽은 언제나 이야기 책(#6), 오른쪽만 탭에 따라 바뀜
-//   이야기 = 다음에 고를 문장들(#7) / 커뮤니티 = 글 목록 / 작은지도 = 가지 지도(F-16)
+//   이야기 = 다음에 고를 문장들(#7) / 소통 공간 = 글 목록 / 작은지도 = 가지 지도(F-16)
 // - 탭은 문장 주소의 ?tab= → 탭을 옮겨도 읽던 문장을 잃지 않고, 주소 하나로 공유됨
 // 문장을 고를 때마다 주소가 바뀜 → 뒤로 가기 = 한 문장 전, 지금 주소 = 공유 주소 (D-59·D-62)
 export default function SentenceReadPage() {
@@ -202,7 +202,7 @@ export default function SentenceReadPage() {
                     {/* 왼쪽 칸의 '지금까지 이야기'와 짝이 되는 칸 이름 + 넓게 보기 */}
                     <div className="mb-3 flex items-center gap-2">
                       <h2 className="text-sm font-medium text-stone-500">
-                        {tab === 'forum' ? '커뮤니티' : '작은지도'}
+                        {tab === 'forum' ? '소통 공간' : '작은지도'}
                       </h2>
                       {/* 폰에서는 왼쪽 칸이 애초에 안 보이므로 숨김 (브라우저 전체 화면과는 다름) */}
                       <button

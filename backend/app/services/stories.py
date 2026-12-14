@@ -28,7 +28,7 @@ _author_count = (
     .where(Sentence.story_id == Story.id)
     .scalar_subquery()
 )
-# 커뮤니티 탭에 적는 글 개수 (F-17·D-91)
+# 소통 공간 탭에 적는 글 개수 (F-17·D-91)
 _post_count = (
     select(func.count())
     .where(ForumPost.story_id == Story.id, ForumPost.status != "removed")

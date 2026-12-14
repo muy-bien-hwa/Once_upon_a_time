@@ -173,8 +173,8 @@ def _where_of(kind: str, target, story_id: int, story_title: str) -> str:
     if kind == "sentence":
         return f"이야기 {story_id}번 「{story_title}」"
     if kind == "post":
-        return f"이야기 {story_id}번 「{story_title}」 커뮤니티"
-    return f"이야기 {story_id}번 「{story_title}」 커뮤니티 글 {target.post_id}번의 댓글"
+        return f"이야기 {story_id}번 「{story_title}」 소통 공간"
+    return f"이야기 {story_id}번 「{story_title}」 소통 공간의 글 {target.post_id}번의 댓글"
 
 
 def _url_of(kind: str, target) -> str:

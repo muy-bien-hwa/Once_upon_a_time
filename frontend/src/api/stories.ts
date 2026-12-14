@@ -18,7 +18,7 @@ export type Story = {
   my_recommendation: boolean
   author_count: number
   max_depth: number
-  // 커뮤니티 탭에 적는 글 개수 (F-17)
+  // 소통 공간 탭에 적는 글 개수 (F-17)
   post_count: number
   // 끝맺은 갈래 수 = 이 이야기가 가진 결말 수 (D-105)
   // 갈래마다 끝이 있을 수 있어 여러 개 — 0이어도 이야기는 계속 자람
@@ -57,7 +57,7 @@ export function fetchStories(query: StoryListQuery, signal?: AbortSignal) {
   return apiGet<StoryList>(`/api/stories?${params}`, signal)
 }
 
-// 커뮤니티 글쓰기에서 인용할 문장 찾기 (#38, D-102) — 그 이야기의 보이는 문장만, 최신순 10개씩
+// 소통 공간의 글쓰기에서 인용할 문장 찾기 (#38, D-102) — 그 이야기의 보이는 문장만, 최신순 10개씩
 export type QuoteCandidate = {
   id: number
   content: string

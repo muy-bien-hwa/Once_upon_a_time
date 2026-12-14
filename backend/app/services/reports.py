@@ -2,7 +2,7 @@
 
 - 1인 1회 (DB UNIQUE로 막음) · 자기 글은 신고 불가 · 접힘·삭제된 대상은 신고 불가
 - 신고가 기준(기본 5건) 이상 쌓이면 **같은 처리 안에서** 바로 접힘(folded)
-- 문장·커뮤니티 글·댓글이 같은 표(reports)를 씀 → 규칙도 한곳에서
+- 문장·소통 공간의 글·댓글이 같은 표(reports)를 씀 → 규칙도 한곳에서
 - 접힘을 되돌리는 일은 PM이 직접 (운영 도구, D-19)
 - 처리한 신고는 지우지 않고 "처리됨"으로 표시 → 3개월 뒤 정리 (운영정책 7조, D-95)
 """
@@ -46,7 +46,7 @@ def report_sentence(db: Session, user: User, sentence_id: int, data: ReportCreat
 
 
 def report_post(db: Session, user: User, post_id: int, data: ReportCreate) -> None:
-    """커뮤니티 글 신고 (#32)"""
+    """소통 공간의 글 신고 (#32)"""
     _check_detail(data)
     post = db.scalar(select(ForumPost).where(ForumPost.id == post_id).with_for_update())
     if post is None or post.status == "removed":

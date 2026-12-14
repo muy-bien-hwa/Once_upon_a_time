@@ -9,7 +9,7 @@ import type { NotificationGroup, NotificationKind } from '../api/notifications.t
 export const GROUP_LABELS: Record<NotificationGroup, string> = {
   sentence: '문장',
   up: '추천',
-  forum: '커뮤니티',
+  forum: '소통 공간',
   report: '신고',
   level: '단계',
 }

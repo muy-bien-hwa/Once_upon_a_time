@@ -40,7 +40,7 @@ export default function StoryHeader({ title, story, tab = 'story', sentenceId }:
           이야기
         </Tab>
         <Tab to={link('?tab=forum')} active={tab === 'forum'}>
-          커뮤니티{story && story.post_count > 0 && <> {story.post_count}</>}
+          소통 공간{story && story.post_count > 0 && <> {story.post_count}</>}
         </Tab>
         <Tab to={link('?tab=map')} active={tab === 'map'}>
           작은지도

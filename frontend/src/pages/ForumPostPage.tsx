@@ -17,7 +17,7 @@ import SystemBadge from '../components/SystemBadge.tsx'
 import { useMe } from '../lib/useMe.ts'
 import { formatDate, formatTimeAgo } from '../lib/time.ts'
 
-// 뒤로 갈 곳 — 목록에서 온 사람은 읽던 문장으로, 아니면 이야기(스토리) 커뮤니티로 (2026-11-26)
+// 뒤로 갈 곳 — 목록에서 온 사람은 읽던 문장으로, 아니면 이야기(스토리) 소통 공간으로 (2026-11-26)
 // 글 화면은 이야기 번호만 알아서, from이 없으면 첫 문장으로 돌아가 자리를 잃는다
 function backTo(post: { story_id: number } | undefined, from: string | null) {
   const sentenceId = Number(from)
@@ -25,7 +25,7 @@ function backTo(post: { story_id: number } | undefined, from: string | null) {
   return post ? `/stories/${post.story_id}/forum` : '/'
 }
 
-// 커뮤니티 글 하나 + 댓글 (F-17·D-91)
+// 소통 공간의 글 하나 + 댓글 (F-17·D-91)
 export default function ForumPostPage() {
   const { postId } = useParams()
   const id = Number(postId)
@@ -71,7 +71,7 @@ export default function ForumPostPage() {
             to={backTo(post, searchParams.get('from'))}
             className="btn btn-nav"
           >
-            커뮤니티
+            소통 공간
           </Link>
           <AccountBar />
         </div>
@@ -119,7 +119,7 @@ export default function ForumPostPage() {
                           system={post!.author_system}
                           className="font-medium text-stone-600"
                         />
-                        {/* 단계 배지는 커뮤니티에만 — 이야기 문장 옆에는 붙이지 않음 (6-8) */}
+                        {/* 단계 배지는 소통 공간에만 — 이야기 문장 옆에는 붙이지 않음 (6-8) */}
                         {/* 관리자 봇에게는 단계가 없으므로 그 자리에 "운영" 딱지 (D-108) */}
                         {post!.author_system ? (
                           <SystemBadge />

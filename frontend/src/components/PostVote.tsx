@@ -4,7 +4,7 @@ import { cancelPostVote, votePost, type PostSummary } from '../api/forum.ts'
 import { useMe } from '../lib/useMe.ts'
 import { CaretDown, CaretUp } from './icons.tsx'
 
-// 커뮤니티 글의 표 칸 (F-17·D-42)
+// 소통 공간의 글의 표 칸 (F-17·D-42)
 // 문장 투표와 같은 방식: 다시 누르면 취소, 반대쪽은 바로 전환 / 추천 초록 · 비추천 빨강
 export default function PostVote({ post }: { post: PostSummary }) {
   const { data: me } = useMe()

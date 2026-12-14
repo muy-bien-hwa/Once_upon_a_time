@@ -7,7 +7,7 @@ import LevelBadge from './LevelBadge.tsx'
 import PostVote from './PostVote.tsx'
 import SystemBadge from './SystemBadge.tsx'
 
-// 커뮤니티 글 목록의 한 줄 (D-42·D-91)
+// 소통 공간의 글 목록의 한 줄 (D-42·D-91)
 // 왼쪽 표 칸 · 가운데 제목과 인용 · 아래 작성자와 댓글 수
 // from = 이 목록을 띄운 문장 번호. 글을 열었다 돌아올 때 읽던 자리로 보내려고 링크에 실어 둠
 // (글 화면은 이야기(스토리) 번호만 알아서, 없으면 이야기 첫 문장으로 돌아가 버림)
@@ -56,7 +56,7 @@ export default function PostCard({ post, from }: { post: PostSummary; from?: num
                 system={post.author_system}
                 className="font-medium text-stone-600"
               />
-              {/* 단계 배지는 커뮤니티에만 — 이야기 문장 옆에는 붙이지 않음 (6-8) */}
+              {/* 단계 배지는 소통 공간에만 — 이야기 문장 옆에는 붙이지 않음 (6-8) */}
               {/* 관리자 봇에게는 단계가 없으므로 그 자리에 "운영" 딱지 (D-108) */}
               {post.author_system ? (
                 <SystemBadge />

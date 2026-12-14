@@ -10,7 +10,7 @@ type Props = {
   onChange: (quote: QuoteCandidate | null) => void
 }
 
-// 커뮤니티 글쓰기에서 인용할 문장 고르기 (D-102)
+// 소통 공간의 글쓰기에서 인용할 문장 고르기 (D-102)
 // 낱말을 치면 그 이야기(스토리)의 문장을 찾아 주고, 하나를 누르면 인용으로 붙음 / 인용은 안 해도 됨
 export default function QuotePicker({ storyId, value, onChange }: Props) {
   const [open, setOpen] = useState(false)

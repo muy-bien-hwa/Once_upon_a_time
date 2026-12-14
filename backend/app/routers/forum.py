@@ -110,7 +110,7 @@ def unpin_post(post_id: int, db: DbSession, user: ActiveUser) -> PostOut:
 
 @router.post("/api/forum/posts/{post_id}/reports", status_code=201)
 def report_post(post_id: int, data: ReportCreate, db: DbSession, user: ActiveUser) -> ReportOut:
-    """커뮤니티 글 신고 (#32, F-10)"""
+    """소통 공간의 글 신고 (#32, F-10)"""
     report_service.report_post(db, user, post_id, data)
     return ReportOut()
 

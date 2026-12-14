@@ -6,7 +6,7 @@
 - 성립 = **1등이 하나뿐일 때만**. 0표거나 동점이면 빈자리로 남고 곧바로 다시 모집할 수 있다
 - 기간이 지난 모집은 **누군가 그 가지를 읽을 때** 그 요청 안에서 결정된다 (일꾼이 없으므로)
 - 성립하면 옛 줄은 `removed` → 그 작가의 점수가 내려간다 (D-108 6-다, PM이 알고 고른 길)
-- 결과는 관리자 봇이 커뮤니티에 글로 남긴다 (낙선 후보는 **내용만**, 이름은 안 적음)
+- 결과는 관리자 봇이 소통 공간에 글로 남긴다 (낙선 후보는 **내용만**, 이름은 안 적음)
 """
 
 from contextlib import contextmanager
@@ -597,7 +597,7 @@ def test_the_total_author_count_can_drop(client, acting, db_conn, db_session, ho
 def test_the_bot_writes_the_result_when_a_place_is_filled(
     client, acting, db_conn, db_session, hole
 ):
-    """성립하면 그 이야기 커뮤니티에 글 1개 — 들어간 문장·표·다른 후보들·이동 링크 (D-108)"""
+    """성립하면 그 이야기 소통 공간에 글 1개 — 들어간 문장·표·다른 후보들·이동 링크 (D-108)"""
     settled(client, acting, db_conn, db_session, hole, votes=[(hole["voter"], 0)])
 
     found = posts(client, hole["story"])

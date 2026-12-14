@@ -32,7 +32,7 @@ export default function App() {
         <Route path="/" element={<StoryListPage />} />
         <Route path="/stories/new" element={<NewStoryPage />} />
         <Route path="/s/:sentenceId" element={<SentenceReadPage />} />
-        {/* 커뮤니티는 읽기 화면의 한 칸이 됨 → 옛 주소는 그 탭으로 보냄 (2026-11-26) */}
+        {/* 소통 공간은 읽기 화면의 한 칸이 됨 → 옛 주소는 그 탭으로 보냄 (2026-11-26) */}
         <Route path="/stories/:storyId/forum" element={<ForumRedirectPage />} />
         <Route path="/stories/:storyId/forum/new" element={<NewPostPage />} />
         <Route path="/forum/posts/:postId" element={<ForumPostPage />} />

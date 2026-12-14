@@ -121,7 +121,7 @@ class StoryMapOut(BaseModel):
 
 
 class QuoteCandidate(BaseModel):
-    """커뮤니티 글쓰기에서 인용할 문장을 찾을 때 보여 주는 한 줄 (#38, D-102)"""
+    """소통 공간의 글쓰기에서 인용할 문장을 찾을 때 보여 주는 한 줄 (#38, D-102)"""
 
     id: int
     content: str

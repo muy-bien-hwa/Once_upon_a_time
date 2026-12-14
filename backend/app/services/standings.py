@@ -160,7 +160,7 @@ def _to_top(writer: _Writer, nickname: str) -> TopAuthor:
 def levels_of(db: Session, author_ids: Iterable[int]) -> dict[int, dict]:
     """여러 사람의 레벨을 한 번에 — levels.standing()이 주는 묶음을 사람 번호별로 (D-100)
 
-    커뮤니티 글·댓글 옆에 작성자 레벨을 붙일 때 씀. 한 줄씩 물으면 글 수만큼 쿼리가 늘어나므로
+    소통 공간의 글·댓글 옆에 작성자 레벨을 붙일 때 씀. 한 줄씩 물으면 글 수만큼 쿼리가 늘어나므로
     distribution()과 똑같이 두 번으로 묶는다. 세는 범위도 같은 score_where()라서
     여기서 보이는 레벨은 /api/me/summary·/api/users/{nickname}이 말하는 레벨과 늘 같다.
 

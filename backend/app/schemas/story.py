@@ -38,7 +38,7 @@ class StoryOut(BaseModel):
     # 참여한 작가 수: 이 이야기에 문장을 한 번이라도 쓴 고유 유저 (D-24·D-38)
     author_count: int
     max_depth: int
-    # 커뮤니티 탭에 적는 글 개수 (F-17)
+    # 소통 공간 탭에 적는 글 개수 (F-17)
     post_count: int
     # 끝맺은 가지 수 = 이 이야기가 가진 결말 수 (D-105)
     # 가지마다 끝이 있을 수 있어 여러 개 — 0이어도 이야기는 계속 자란다

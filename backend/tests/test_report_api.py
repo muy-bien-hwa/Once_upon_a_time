@@ -2,7 +2,7 @@
 
 - 1인 1회 · 자기 글은 불가 · 내용이 가려진 대상은 불가
 - 사유 7종 + 설명 500자 ("기타"는 설명 필수)
-- 5건 쌓이면 같은 처리 안에서 접힘(folded) → 문장·커뮤니티 글·댓글 공통
+- 5건 쌓이면 같은 처리 안에서 접힘(folded) → 문장·소통 공간의 글·댓글 공통
 """
 
 from typing import get_args
@@ -63,7 +63,7 @@ def sentence_id(db_conn, story, seed):
 
 @pytest.fixture
 def post_id(db_conn, story, seed):
-    """남이 쓴 커뮤니티 글"""
+    """남이 쓴 소통 공간의 글"""
     return db_conn.execute(
         ADD_POST, {"story": story["story"]["id"], "author": seed["voter"]}
     ).scalar_one()

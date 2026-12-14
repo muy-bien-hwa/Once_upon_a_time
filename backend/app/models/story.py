@@ -27,7 +27,7 @@ class StoryRecommendation(CreatedAtMixin, Base):
 class StoryManager(CreatedAtMixin, Base):
     """이야기(스토리) 관리자 (D-91)
 
-    이야기를 시작한 작가가 임명하며, 하는 일은 커뮤니티 글 고정·해제뿐
+    이야기를 시작한 작가가 임명하며, 하는 일은 소통 공간의 글 고정·해제뿐
     """
 
     __tablename__ = "story_managers"

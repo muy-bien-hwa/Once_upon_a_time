@@ -1,4 +1,4 @@
-"""커뮤니티 글·댓글 옆의 작성자 레벨 (D-100)
+"""소통 공간의 글·댓글 옆의 작성자 레벨 (D-100)
 
 - 여기서 보이는 레벨은 작가 화면이 말하는 레벨과 **늘 같아야** 한다
 - 작성자를 가린 줄(접힘)은 레벨도 가린다 — 레벨만 남으면 가린 사람이 누구인지 좁혀지므로
@@ -134,7 +134,7 @@ def test_a_folded_row_hides_the_level_as_well(client, db_conn, make):
 
 
 def test_someone_who_only_talks_has_no_level_yet(client, make):
-    """커뮤니티에만 글을 쓰고 이야기에는 한 문장도 안 쓴 사람 → 0단계"""
+    """소통 공간에만 글을 쓰고 이야기에는 한 문장도 안 쓴 사람 → 0단계"""
     talker = make["person"]("말만", sentences=0)
     make["post"](talker)
 

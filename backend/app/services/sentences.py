@@ -353,7 +353,7 @@ def end_branch(db: Session, user: User, sentence_id: int) -> SentenceOut:
     sentence = locked(db, sentence_id)
     story = db.get(Story, sentence.story_id)
     # 문장을 쓴 작가와 이야기를 시작한 작가만. 이야기 관리자는 못 한다
-    # (관리자가 하는 일은 커뮤니티 글 고정·해제뿐, D-91)
+    # (관리자가 하는 일은 소통 공간의 글 고정·해제뿐, D-91)
     if user.id not in (sentence.author_id, story.creator_id):
         raise api_error(
             403,
