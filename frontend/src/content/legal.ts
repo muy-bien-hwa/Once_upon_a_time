@@ -9,7 +9,7 @@ export type LegalDoc = { title: string; intro?: string; chapters: LegalChapter[]
 
 // 시행일 — 베타를 여는 날로 정하고 그날 여기만 고치면 세 문서에 함께 반영됨
 // 비워 두면 화면에 "서비스 공개일"로 적힘
-export const EFFECTIVE = ''
+export const EFFECTIVE = '2026년 12월 18일'
 
 // 세 문서가 서로를 오갈 수 있게 (화면 맨 아래 링크도 이 목록을 씀)
 export const LEGAL_PAGES = [

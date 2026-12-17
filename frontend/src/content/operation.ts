@@ -101,7 +101,7 @@ export const OPERATION: LegalDoc = {
         {
           title: '부칙',
           blocks: [
-          '본 운영정책은 서비스 공개일부터 시행합니다.',
+          '본 운영정책은 2026년 12월 18일부터 시행합니다.',
           ],
         },
       ],
