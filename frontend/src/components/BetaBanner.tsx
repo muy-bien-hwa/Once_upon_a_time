@@ -20,8 +20,10 @@ export default function BetaBanner() {
           className="font-medium whitespace-nowrap underline underline-offset-2"
         >
           {CONTACT}
-        </a>{' '}
-        로 보내주세요. 감사합니다!
+        </a>
+        {/* 줄 앞뒤 공백은 JSX가 지우므로 "…com으로"처럼 조사가 주소에 바로 붙는다
+            (위의 {' '}는 그래서 일부러 넣은 것 — 여기서는 붙여야 맞다) */}
+        으로 보내주세요. 감사합니다!
       </p>
     </div>
   )
