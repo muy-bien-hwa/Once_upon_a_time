@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router'
+import BetaBanner from './components/BetaBanner.tsx'
 import Footer from './components/Footer.tsx'
 import { OPERATION } from './content/operation.ts'
 import { PRIVACY } from './content/privacy.ts'
@@ -28,7 +29,9 @@ import DesignSheetPage from './pages/DesignSheetPage.tsx'
 export default function App() {
   return (
     <>
-        <Routes>
+      {/* 베타 동안 모든 화면 맨 위에 (2026-12-17) — 끝나면 이 줄만 지우면 됨 */}
+      <BetaBanner />
+      <Routes>
         <Route path="/" element={<StoryListPage />} />
         <Route path="/stories/new" element={<NewStoryPage />} />
         <Route path="/s/:sentenceId" element={<SentenceReadPage />} />
