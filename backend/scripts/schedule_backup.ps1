@@ -1,4 +1,4 @@
-# 백업을 주 1회 저절로 돌게 등록 (윈도우 작업 스케줄러)
+﻿# 백업을 주 1회 저절로 돌게 등록 (윈도우 작업 스케줄러)
 #
 #   1) 접속 문자열을 파일에 한 줄로 적어 둡니다 (깃 저장소 바깥)
 #        New-Item -ItemType Directory -Force "$env:USERPROFILE\.relaystory" | Out-Null

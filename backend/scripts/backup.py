@@ -134,9 +134,13 @@ def write_log(result: str) -> None:
     """언제 돌았고 어떻게 됐는지만 남김 → 자동 실행이 조용히 멈춰도 알 수 있게"""
     stamp = time.strftime("%Y-%m-%d %H:%M")
     LOG.parent.mkdir(parents=True, exist_ok=True)
-    lines = LOG.read_text(encoding="utf-8").splitlines() if LOG.exists() else []
+    # utf-8-sig = 맨 앞에 "이건 UTF-8" 표식(BOM)을 붙인 UTF-8.
+    # 윈도우 PowerShell 5.1의 Get-Content는 표식이 없으면 이 파일을 CP949로 읽어
+    # 한글이 "????0.1MB 쨌"처럼 깨진다 → 아무 설정 없이 열어도 읽히게 표식을 붙인다.
+    # 읽을 때도 utf-8-sig를 쓰면 표식이 있든 없든(옛 파일) 둘 다 읽힌다.
+    lines = LOG.read_text(encoding="utf-8-sig").splitlines() if LOG.exists() else []
     lines.append(f"{stamp}  {result}")
-    LOG.write_text("\n".join(lines[-KEEP_LINES:]) + "\n", encoding="utf-8")
+    LOG.write_text("\n".join(lines[-KEEP_LINES:]) + "\n", encoding="utf-8-sig")
 
 
 def hide_password(text: str) -> str:
