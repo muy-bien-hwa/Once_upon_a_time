@@ -34,10 +34,15 @@ SITE_NAME = "옛날 옛적에"
 # 미리보기 그림 — 카톡은 그림이 없으면 글씨만 작게 보여 줌 (public/share.png, 1200x630)
 SHARE_IMAGE = "/share.png"
 
+# 가려진 문장 자리에 대신 넣는 글 (D-63·D-69)
+HIDDEN_TEXT = "지워졌거나 신고 처리된 문장이에요."
 
-def share_tags(title: str, description: str, url: str, kind: str = "website") -> str:
+
+def share_tags(
+    title: str, description: str, url: str, kind: str = "website", image: str = SHARE_IMAGE
+) -> str:
     """공유 카드에 들어갈 태그 (카톡·트위터가 이 태그를 읽어 미리보기를 만듦)"""
-    image = escape(f"{settings.backend_origin}{SHARE_IMAGE}", quote=True)
+    image = escape(f"{settings.backend_origin}{image}", quote=True)
     title, description, url = (escape(value, quote=True) for value in (title, description, url))
     return (
         f"<title>{title}</title>"
@@ -49,9 +54,30 @@ def share_tags(title: str, description: str, url: str, kind: str = "website") ->
         f'<meta property="og:image" content="{image}">'
         f'<meta property="og:image:width" content="1200">'
         f'<meta property="og:image:height" content="630">'
+        f'<meta property="og:image:alt" content="{description}">'
         f'<meta name="description" content="{description}">'
         f'<meta name="twitter:card" content="summary_large_image">'
     )
+
+
+def card_source(db: Session, sentence_id: int) -> tuple[str, str, int] | None:
+    """공유 카드에 쓸 (이야기 제목, 보여 줄 글, 몇 번째 문장). 내보내면 안 되는 문장이면 None
+
+    태그(글씨)와 그림이 같은 규칙을 쓰도록 여기 한 군데에만 둔다.
+    """
+    row = db.execute(
+        select(Sentence.content, Sentence.status, Sentence.depth, Story.title)
+        .join(Story, Story.id == Sentence.story_id)
+        .where(Sentence.id == sentence_id)
+    ).first()
+    if row is None:
+        return None
+
+    content, status, depth, title = row
+    if status == "removed":
+        return None
+    # 가려진 문장의 내용은 공유 카드에도 쓰지 않음 (D-63·D-69)
+    return title, (content if status == "active" else HIDDEN_TEXT), depth + 1
 
 
 def tags_for(db: Session, path: str) -> str | None:
@@ -60,21 +86,17 @@ def tags_for(db: Session, path: str) -> str | None:
     if not path.startswith("s/") or not number.isdigit():
         return None
 
-    row = db.execute(
-        select(Sentence.content, Sentence.status, Story.title)
-        .join(Story, Story.id == Sentence.story_id)
-        .where(Sentence.id == int(number))
-    ).first()
-    if row is None:
+    source = card_source(db, int(number))
+    if source is None:
         return None
 
-    content, status, title = row
-    if status == "removed":
-        return None
-    # 가려진 문장의 내용은 공유 카드에도 쓰지 않음 (D-63·D-69)
-    text = content if status == "active" else "지워졌거나 신고 처리된 문장이에요."
+    title, text, _ = source
     return share_tags(
-        f"{title} · {SITE_NAME}", text, f"{settings.backend_origin}/s/{number}", kind="article"
+        f"{title} · {SITE_NAME}",
+        text,
+        f"{settings.backend_origin}/s/{number}",
+        kind="article",
+        image=f"/share/s/{number}.png",  # 그림도 그 문장으로 (services/sharecard.py)
     )
 
 

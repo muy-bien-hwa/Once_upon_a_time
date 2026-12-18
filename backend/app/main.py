@@ -16,6 +16,7 @@ from app.routers import (
     levels,
     me,
     sentences,
+    share,
     stats,
     stories,
     users,
@@ -57,6 +58,7 @@ app.include_router(users.router)
 app.include_router(levels.router)
 app.include_router(books.router)
 app.include_router(admin.router)
+app.include_router(share.router)
 
 
 @app.get("/api/health")

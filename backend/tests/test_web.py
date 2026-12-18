@@ -93,3 +93,18 @@ def test_unknown_api_address_is_still_json(client):
 
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "NOT_FOUND"
+
+
+def test_sentence_card_points_at_that_sentences_own_picture(db_session, story):
+    """문장 주소에는 그 문장을 그린 그림을 건다 (F-05) — 그림도 보낼 때마다 달라야 함"""
+    sentence_id = story["sentence"]["id"]
+
+    tags = tags_for(db_session, f"s/{sentence_id}")
+
+    assert f'og:image" content="http://localhost:8000/share/s/{sentence_id}.png"' in tags
+
+
+def test_other_pages_keep_the_one_picture():
+    tags = share_tags("옛날 옛적에", "한 문장씩 이어 쓰는 이야기", "http://localhost:8000/")
+
+    assert 'og:image" content="http://localhost:8000/share.png"' in tags
